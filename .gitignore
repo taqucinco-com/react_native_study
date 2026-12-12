@@ -50,8 +50,12 @@ example
 # generated native folders(prebuild で生成する。ネイティブのコードは modules/ に置く)
 /android
 /ios
-# ローカルの Expo モジュールを Gradle でビルドしたときの出力
+# ローカルの Expo モジュールをビルドしたときの出力(Android は Gradle、iOS は Xcode と CocoaPods)
 /modules/*/android/build
+/modules/*/android/.gradle
+/modules/*/ios/build
+/modules/*/ios/Pods
+/modules/*/ios/DerivedData
 
 # カバレッジの計測結果
 coverage/

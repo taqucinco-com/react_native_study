@@ -1,5 +1,6 @@
-import type { RegisterUser } from '@/usecase/user/registerUserUseCase';
+import type { RegisterUser } from '@/usecase/user/registerUserUseCase'
 
-import { createDependency } from './createDependency';
+import { createDependency } from './createDependency'
 
-export const [RegisterUserProvider, useRegisterUser] = createDependency<RegisterUser>('RegisterUser');
+export const [RegisterUserProvider, useRegisterUser] =
+  createDependency<RegisterUser>('RegisterUser')

@@ -1,52 +1,52 @@
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import { Spacing } from '@/constants/theme';
-import type { PokemonResource } from '@/domain/pokemon/pokemon';
-import { useTheme } from '@/hooks/use-theme';
-import { ErrorView } from '@/presentation/components/ErrorView';
-import { PokeBallButton } from '@/presentation/components/PokeBallButton';
-import { Skeleton } from '@/presentation/components/Skeleton';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { useCapturedPokemons, useTogglePokeBallMutation } from '@/presentation/queries/pokeBallQueries';
+import { Spacing } from '@/constants/theme'
+import type { PokemonResource } from '@/domain/pokemon/pokemon'
+import { useTheme } from '@/hooks/use-theme'
+import { ErrorView } from '@/presentation/components/ErrorView'
+import { PokeBallButton } from '@/presentation/components/PokeBallButton'
+import { Skeleton } from '@/presentation/components/Skeleton'
+import { ThemedText } from '@/presentation/components/themed-text'
 import {
-  usePokemonList,
-  useRefreshPokemonList,
-} from '@/presentation/queries/pokemonQueries';
+  useCapturedPokemons,
+  useTogglePokeBallMutation,
+} from '@/presentation/queries/pokeBallQueries'
+import { usePokemonList, useRefreshPokemonList } from '@/presentation/queries/pokemonQueries'
 
 export default function HomeScreen() {
-  const theme = useTheme();
-  const list = usePokemonList();
-  const { isRefreshing, refresh } = useRefreshPokemonList();
-  const captured = useCapturedPokemons();
-  const toggle = useTogglePokeBallMutation();
+  const theme = useTheme()
+  const list = usePokemonList()
+  const { isRefreshing, refresh } = useRefreshPokemonList()
+  const captured = useCapturedPokemons()
+  const toggle = useTogglePokeBallMutation()
 
-  const background = { backgroundColor: theme.background };
+  const background = { backgroundColor: theme.background }
 
   if (!list.data) {
     // オフラインでは取得が「一時停止」になり、エラーにはならない
     if (list.fetchStatus === 'paused') {
-      return <ErrorView message="オフラインです。" onReload={() => void list.refetch()} />;
+      return <ErrorView message="オフラインです。" onReload={() => void list.refetch()} />
     }
-    if (list.isError) return <ErrorView onReload={() => void list.refetch()} />;
+    if (list.isError) return <ErrorView onReload={() => void list.refetch()} />
     return (
       <ScrollView style={background} contentInsetAdjustmentBehavior="automatic">
         {Array.from({ length: 10 }, (_, index) => (
           <Skeleton key={index} style={styles.skeleton} />
         ))}
       </ScrollView>
-    );
+    )
   }
 
-  const pokemons = list.data.pages.flatMap((page) => page.results);
+  const pokemons = list.data.pages.flatMap((page) => page.results)
   // 「捕獲済みか」は保存せず、描画のたびに計算する
-  const capturedNames = new Set(captured.data?.map(({ name }) => name));
+  const capturedNames = new Set(captured.data?.map(({ name }) => name))
 
   const loadMore = () => {
     // 更新中に次ページを要求すると、更新の取得が打ち切られる
     if (list.hasNextPage && !list.isFetching && !list.isFetchNextPageError) {
-      void list.fetchNextPage();
+      void list.fetchNextPage()
     }
-  };
+  }
 
   return (
     <FlatList
@@ -80,18 +80,18 @@ export default function HomeScreen() {
         ) : undefined
       }
     />
-  );
+  )
 }
 
 type PokemonListItemProps = {
-  pokemon: PokemonResource;
-  captured: boolean;
-  disabled: boolean;
-  onToggle: (pokemon: PokemonResource) => void;
-};
+  pokemon: PokemonResource
+  captured: boolean
+  disabled: boolean
+  onToggle: (pokemon: PokemonResource) => void
+}
 
 function PokemonListItem({ pokemon, captured, disabled, onToggle }: PokemonListItemProps) {
-  const theme = useTheme();
+  const theme = useTheme()
 
   return (
     <View style={[styles.row, { borderBottomColor: theme.backgroundSelected }]}>
@@ -103,7 +103,7 @@ function PokemonListItem({ pokemon, captured, disabled, onToggle }: PokemonListI
         onPress={() => onToggle(pokemon)}
       />
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -116,4 +116,4 @@ const styles = StyleSheet.create({
   },
   skeleton: { height: 32, margin: Spacing.three, borderRadius: Spacing.two },
   footer: { padding: Spacing.three, alignItems: 'center' },
-});
+})

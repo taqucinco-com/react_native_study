@@ -10,5 +10,63 @@
         "repo": "taqucinco-com/plugin-marketplace"
       }
     }
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh pr create *)",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/coverage-hook.js"
+            ],
+            "timeout": 300,
+            "statusMessage": "カバレッジを計測中"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/lint-file-hook.js"
+            ],
+            "timeout": 30,
+            "statusMessage": "編集したファイルを lint 中"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/stop-check-hook.js"
+            ],
+            "timeout": 180,
+            "statusMessage": "lint、型チェック、アーキテクチャのテストを実行中"
+          }
+        ]
+      }
+    ]
   }
 }

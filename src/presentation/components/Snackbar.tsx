@@ -1,27 +1,27 @@
-import { useSnackbar } from '../stores/snackbarStore';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSnackbar } from '../stores/snackbarStore'
+import { useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { BottomTabInset, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { ThemedText } from '@/presentation/components/themed-text';
+import { BottomTabInset, Spacing } from '@/constants/theme'
+import { useTheme } from '@/hooks/use-theme'
+import { ThemedText } from '@/presentation/components/themed-text'
 
-const DURATION_MS = 3000;
+const DURATION_MS = 3000
 
 export function Snackbar() {
-  const snackbar = useSnackbar((state) => state.snackbar);
-  const dismiss = useSnackbar((state) => state.dismiss);
-  const insets = useSafeAreaInsets();
-  const theme = useTheme();
+  const snackbar = useSnackbar((state) => state.snackbar)
+  const dismiss = useSnackbar((state) => state.dismiss)
+  const insets = useSafeAreaInsets()
+  const theme = useTheme()
 
   useEffect(() => {
-    if (!snackbar) return;
-    const timer = setTimeout(dismiss, DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [snackbar, dismiss]);
+    if (!snackbar) return
+    const timer = setTimeout(dismiss, DURATION_MS)
+    return () => clearTimeout(timer)
+  }, [snackbar, dismiss])
 
-  if (!snackbar) return null;
+  if (!snackbar) return null
 
   return (
     <View
@@ -34,7 +34,7 @@ export function Snackbar() {
         {snackbar.message}
       </ThemedText>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -46,4 +46,4 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.two,
   },
-});
+})

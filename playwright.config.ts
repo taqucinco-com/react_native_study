@@ -1,8 +1,8 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig } from '@playwright/test'
 
 // OS が違うと描画が変わる。golden の作成も比較も、Docker(scripts/vrt.sh)の中だけで行う
 if (process.platform !== 'linux') {
-  throw new Error('VRT は `npm run vrt` で実行してください(Docker 内で撮ります)。');
+  throw new Error('VRT は `npm run vrt` で実行してください(Docker 内で撮ります)。')
 }
 
 export default defineConfig({
@@ -23,4 +23,4 @@ export default defineConfig({
     timezoneId: 'Asia/Tokyo',
   },
   webServer: { command: 'node __tests__/vrt/serve.js', url: 'http://127.0.0.1:6007/index.json' },
-});
+})

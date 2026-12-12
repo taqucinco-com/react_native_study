@@ -1,5 +1,6 @@
-import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository';
+import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
 
-import { createDependency } from './createDependency';
+import { createDependency } from './createDependency'
 
-export const [PokeBallReaderProvider, usePokeBallReader] = createDependency<PokeBallReader>('PokeBallReader');
+export const [PokeBallReaderProvider, usePokeBallReader] =
+  createDependency<PokeBallReader>('PokeBallReader')

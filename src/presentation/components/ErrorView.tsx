@@ -1,15 +1,15 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native'
 
-import { Spacing } from '@/constants/theme';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { Spacing } from '@/constants/theme'
+import { ThemedText } from '@/presentation/components/themed-text'
+import { ThemedView } from '@/presentation/components/themed-view'
 
 export function ErrorView({
   message = 'エラーが発生しました。',
   onReload,
 }: {
-  message?: string;
-  onReload: () => void;
+  message?: string
+  onReload: () => void
 }) {
   return (
     <ThemedView style={styles.container}>
@@ -23,7 +23,7 @@ export function ErrorView({
         </ThemedText>
       </Pressable>
     </ThemedView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -42,4 +42,4 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: '#fff' },
   pressed: { opacity: 0.7 },
-});
+})

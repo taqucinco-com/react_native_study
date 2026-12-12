@@ -1,41 +1,44 @@
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 
-import { BatteryReaderProvider } from '@/di/batteryReader';
-import type { BatteryReader } from '@/domain/battery/batteryReader';
-import { useBatteryLevel } from '@/presentation/queries/batteryQueries';
+import { BatteryReaderProvider } from '@/di/batteryReader'
+import type { BatteryReader } from '@/domain/battery/batteryReader'
+import { useBatteryLevel } from '@/presentation/queries/batteryQueries'
 
 function createWrapper(reader: BatteryReader) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
-  return ({ children }: { children: ReactNode }) => (
-    <BatteryReaderProvider value={reader}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    </BatteryReaderProvider>
-  );
+  })
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <BatteryReaderProvider value={reader}>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </BatteryReaderProvider>
+    )
+  }
+  return Wrapper
 }
 
 describe('電池残量の query', () => {
-  afterEach(() => onlineManager.setOnline(true));
+  afterEach(() => onlineManager.setOnline(true))
 
   it('オフラインでも読み取る', async () => {
-    onlineManager.setOnline(false);
-    const wrapper = createWrapper({ getLevel: async () => 80 });
-    const { result } = await renderHook(useBatteryLevel, { wrapper });
+    onlineManager.setOnline(false)
+    const wrapper = createWrapper({ getLevel: async () => 80 })
+    const { result } = await renderHook(useBatteryLevel, { wrapper })
 
-    await waitFor(() => expect(result.current.data).toBe(80));
-  });
+    await waitFor(() => expect(result.current.data).toBe(80))
+  })
 
   it('読み取りに失敗するとエラーになる', async () => {
     const wrapper = createWrapper({
       getLevel: async () => {
-        throw new Error('読み取り失敗');
+        throw new Error('読み取り失敗')
       },
-    });
-    const { result } = await renderHook(useBatteryLevel, { wrapper });
+    })
+    const { result } = await renderHook(useBatteryLevel, { wrapper })
 
-    await waitFor(() => expect(result.current.isError).toBe(true));
-  });
-});
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+})

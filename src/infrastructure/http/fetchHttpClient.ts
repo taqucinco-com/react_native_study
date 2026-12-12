@@ -1,4 +1,4 @@
-import { HttpClient, HttpStatusError } from './httpClient';
+import { HttpClient, HttpStatusError } from './httpClient'
 
 export function createFetchHttpClient(fetchFn: typeof fetch = fetch): HttpClient {
   return {
@@ -6,9 +6,9 @@ export function createFetchHttpClient(fetchFn: typeof fetch = fetch): HttpClient
       const response = await fetchFn(url, {
         headers: { Accept: 'application/json' },
         signal: options?.signal,
-      });
-      if (!response.ok) throw new HttpStatusError(url, response.status);
-      return response.json();
+      })
+      if (!response.ok) throw new HttpStatusError(url, response.status)
+      return response.json()
     },
-  };
+  }
 }

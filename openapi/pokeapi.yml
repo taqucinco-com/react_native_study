@@ -1,0 +1,91 @@
+# このアプリが使う PokeAPI の部分だけを書き写した仕様。公式の仕様書の全体ではない。
+# Swagger UI 系のプレビューで開けるように、3.1 ではなく 3.0 で書く。
+# 使うエンドポイントや項目が増えたら、ここに足して `npm run openapi:generate` を実行する。
+openapi: 3.0.3
+info:
+  title: PokeAPI (このアプリが使う部分)
+  version: '2'
+  description: https://pokeapi.co/docs/v2
+servers:
+  - url: https://pokeapi.co/api/v2
+security: []
+paths:
+  /pokemon/:
+    get:
+      operationId: listPokemon
+      summary: ポケモンの一覧
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 一覧の1ページ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PokemonPage'
+  /pokemon/{id}/:
+    get:
+      operationId: getPokemon
+      summary: ポケモンの詳細
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 詳細
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PokemonDetail'
+components:
+  schemas:
+    PokemonPage:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          description: 全件数
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedResource'
+    NamedResource:
+      type: object
+      required: [name, url]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+    PokemonDetail:
+      type: object
+      required: [id, name, sprites]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sprites:
+          $ref: '#/components/schemas/PokemonSprites'
+    PokemonSprites:
+      type: object
+      required: [front_default]
+      properties:
+        front_default:
+          type: string
+          nullable: true
+          format: uri

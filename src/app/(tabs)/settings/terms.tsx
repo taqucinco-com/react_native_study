@@ -1,11 +1,11 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native'
 
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { ThemedText } from '@/presentation/components/themed-text';
+import { Spacing } from '@/constants/theme'
+import { useTheme } from '@/hooks/use-theme'
+import { ThemedText } from '@/presentation/components/themed-text'
 
 export default function TermsScreen() {
-  const theme = useTheme();
+  const theme = useTheme()
 
   return (
     <ScrollView
@@ -18,9 +18,9 @@ export default function TermsScreen() {
         laboris nisi ut aliquip ex ea commodo consequat.
       </ThemedText>
     </ScrollView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.three },
-});
+})

@@ -1,12 +1,12 @@
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Link } from 'expo-router'
+import { Pressable, ScrollView, StyleSheet } from 'react-native'
 
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { ThemedText } from '@/presentation/components/themed-text';
+import { Spacing } from '@/constants/theme'
+import { useTheme } from '@/hooks/use-theme'
+import { ThemedText } from '@/presentation/components/themed-text'
 
 export default function SettingsScreen() {
-  const theme = useTheme();
+  const theme = useTheme()
 
   return (
     <ScrollView
@@ -19,9 +19,9 @@ export default function SettingsScreen() {
         </Pressable>
       </Link>
     </ScrollView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', padding: Spacing.three },
-});
+})

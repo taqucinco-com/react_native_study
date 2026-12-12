@@ -1,32 +1,32 @@
-import type { Analytics } from '@/domain/analytics/analytics';
-import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository';
-import type { PokemonResource } from '@/domain/pokemon/pokemon';
-import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository';
+import type { Analytics } from '@/domain/analytics/analytics'
+import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
+import type { PokemonResource } from '@/domain/pokemon/pokemon'
+import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
 
 export const pokemon = (id: number): PokemonResource => ({
   name: `pokemon-${id}`,
   url: `https://pokeapi.co/api/v2/pokemon/${id}/`,
-});
+})
 
 export function createInMemoryPokeBallRepository(
   initial: PokemonResource[] = [],
 ): PokeBallRepository {
-  let items = [...initial];
+  let items = [...initial]
   return {
     getAll: async () => [...items],
     insert: async (item) => {
-      items.push(item);
+      items.push(item)
     },
     delete: async (name) => {
-      items = items.filter((item) => item.name !== name);
+      items = items.filter((item) => item.name !== name)
     },
-  };
+  }
 }
 
 export const createFakeAnalytics = () =>
-  ({ setUserId: jest.fn(), logEvent: jest.fn() }) satisfies Analytics;
+  ({ setUserId: jest.fn(), logEvent: jest.fn() }) satisfies Analytics
 
 export const fakePokemonRepository: PokemonRepository = {
   getList: async () => ({ count: 0, results: [] }),
   getPokemon: async (id) => ({ id, name: `pokemon-${id}`, imageUrl: null }),
-};
+}

@@ -31,7 +31,16 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# 認証情報(EAS の credentials.json、Firebase の設定、ストアのサービスアカウントの鍵)。
+# 使うときは EAS の環境変数(file 型)で渡し、コミットしない
+credentials.json
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
 
 # typescript
 *.tsbuildinfo
@@ -41,6 +50,9 @@ example
 # generated native folders
 # /android はコミットする
 /ios
+
+# カバレッジの計測結果
+coverage/
 
 # Storybook / VRT
 storybook-static/

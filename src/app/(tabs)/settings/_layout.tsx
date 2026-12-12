@@ -1,6 +1,6 @@
-import { Stack } from 'expo-router';
+import { Stack } from 'expo-router'
 
-export const unstable_settings = { anchor: 'index' };
+export const unstable_settings = { anchor: 'index' }
 
 export default function Layout() {
   return (
@@ -8,5 +8,5 @@ export default function Layout() {
       <Stack.Screen name="index" options={{ title: '設定' }} />
       <Stack.Screen name="terms" options={{ title: '利用規約' }} />
     </Stack>
-  );
+  )
 }

@@ -1,12 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native'
 
 type Props = {
-  captured: boolean;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  size?: number;
-};
+  captured: boolean
+  label: string
+  onPress: () => void
+  disabled?: boolean
+  size?: number
+}
 
 export function PokeBallButton({ captured, label, onPress, disabled, size = 32 }: Props) {
   return (
@@ -39,7 +39,7 @@ export function PokeBallButton({ captured, label, onPress, disabled, size = 32 }
         ]}
       />
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -59,4 +59,4 @@ const styles = StyleSheet.create({
     backgroundColor: '#222',
   },
   center: { position: 'absolute', backgroundColor: '#fff', borderWidth: 2, borderColor: '#222' },
-});
+})

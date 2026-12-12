@@ -13,13 +13,14 @@ paths:
   - "scripts/vrt.sh"
   - ".github/workflows/**/*"
   - "scripts/e2e-android.sh"
+  - "scripts/coverage*.js"
 ---
 
 # テスト
 
 ## 配置と実行
 
-- テストは種類ごとに `__tests__/{unit,integration,vrt,e2e}/` に分ける。
+- テストは種類ごとに `__tests__/{unit,integration,vrt,e2e,lint}/` に分ける。`lint/` はアーキテクチャのルールの確認で、`npm run test:architecture` で実行する(Jest の対象外)。
 - Jest のテストは、単体を `__tests__/unit/<層>/`、画面をまたぐ結合を `__tests__/integration/` に置き、ファイル名は `<対象>-test.ts(x)` にする。`src/app/` には置かない(ルートとして登録される)。
 - 偽物と fixture は `__tests__/unit/support/` に置き、結合テストでも使う。結合テストだけの補助は `__tests__/integration/support/` に置く(Jest の対象は `*-test.ts(x)` だけ)。
 - 実行は `npx jest`(単体と結合の両方)。片方だけは `npx jest __tests__/unit`、`npx jest __tests__/integration`。jest-expo を使い、`@/` は `package.json` の `moduleNameMapper` で解決する。
@@ -29,11 +30,11 @@ paths:
 | 対象 | 方法 |
 |---|---|
 | domain、usecase | 偽の port(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
-| infrastructure | 偽の `HttpClient` や `fetch` を渡す。応答の変換、検証の失敗、エラーの包み方を確かめる |
+| infrastructure | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
 | query と mutation のフック | `renderHook` に、使う依存の Provider だけを包んだ wrapper を渡す |
 | 画面の操作と遷移 | 結合テスト(下の節) |
 | 画面の見た目(レイアウトの差分) | VRT(下の節) |
-| 端末への保存(SQLite)、ネイティブの UI(タブ、戻る)を通る操作 | E2E(下の節) |
+| SQL が実機で正しく動くこと(SQLite への保存)、ネイティブの UI(タブ、戻る)を通る操作 | E2E(下の節) |
 | 端末固有の見た目 | 端末で確認する |
 
 - `jest.mock` でモジュールを差し替えず、DI で偽物を渡す。`jest.fn()` は呼び出しの確認に使う。
@@ -51,6 +52,26 @@ paths:
 - 並行実行で壊れる処理(上限チェック、登録)は、同時に呼ぶテストを書く。
 - 失敗時に「何が残り、何が通知されるか」を書く。成功する経路だけで終わらせない。
 - 新しい usecase と query の振る舞いを追加したら、テストも追加する。
+
+## カバレッジ
+
+```bash
+npm run test:coverage                        # 計測。HTML は coverage/lcov-report/index.html
+npm run coverage:diff                        # origin/main との分岐点と比べる
+npm run coverage:diff -- --base origin/<ブランチ>
+```
+
+- 計測対象は `package.json` の `jest.collectCoverageFrom`。外すのは、実装を組み立てるファイルと、端末の機能に直接依存する画面側のファイルだけ。数値を上げるために外さない。
+- `src/infrastructure/` は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
+- 型定義(`.d.ts`)、`__tests__/`、`__mocks__/`、テストの名前のファイルは、`src/` に置かれても外す。生成ファイルは `src/**/generated/` に置く。この場所は、カバレッジと書式(Prettier)の対象外で、アーキテクチャのルールは適用する。
+- 外すファイルは E2E か端末で確かめる。テストできる処理は、そのファイルに混ぜない。
+- 比較は `scripts/coverage.js` が行う。合計の行、文、分岐、関数のどれかが 2 ポイント以上下がると警告する(失敗にはしない)。base も作業ツリーの計測対象の設定で測る。
+- 次の2か所で動く。
+
+| 場所 | 動き |
+|---|---|
+| Claude Code の hook(`.claude/settings.json`、`scripts/coverage-hook.js`) | `gh pr create` の前に作業ツリーを計測し、低下か計測の失敗があれば警告する。PR の作成は止めない |
+| CI(`.github/workflows/ci.yml` の `coverage` ジョブ) | PR に結果をコメントする(2回目からは書き換える) |
 
 ## 結合テスト
 

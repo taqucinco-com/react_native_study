@@ -1,0 +1,17 @@
+# 生成物
+# 整形すると生成し直した結果と食い違う
+src/**/generated/
+/android/
+/ios/
+/.expo/
+expo-env.d.ts
+coverage/
+dist/
+storybook-static/
+playwright-report/
+test-results/
+e2e-artifacts/
+
+# sync-devin-codex の生成物
+/.codex/
+/.devin/

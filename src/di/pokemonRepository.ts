@@ -1,5 +1,6 @@
-import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository';
+import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
 
-import { createDependency } from './createDependency';
+import { createDependency } from './createDependency'
 
-export const [PokemonRepositoryProvider, usePokemonRepository] = createDependency<PokemonRepository>('PokemonRepository');
+export const [PokemonRepositoryProvider, usePokemonRepository] =
+  createDependency<PokemonRepository>('PokemonRepository')

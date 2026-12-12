@@ -1,11 +1,11 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs'
+import { useColorScheme } from 'react-native'
 
-import { Colors } from '@/constants/theme';
+import { Colors } from '@/constants/theme'
 
 export default function TabLayout() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const scheme = useColorScheme()
+  const colors = Colors[scheme === 'dark' ? 'dark' : 'light']
 
   return (
     <NativeTabs
@@ -27,5 +27,5 @@ export default function TabLayout() {
         <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
-  );
+  )
 }

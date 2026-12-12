@@ -17,7 +17,6 @@ const WARN_DROP_POINTS = 2
 /** [Istanbul の指標, 表示名, 網羅基準での呼び方] */
 const METRICS = [
   ['lines', '行', 'C0(命令網羅)'],
-  ['statements', '文', 'C0(命令網羅)'],
   ['branches', '分岐', 'C1(分岐網羅)'],
   ['functions', '関数', '—'],
 ]
@@ -144,7 +143,7 @@ function toMarkdown({ base, head, baseCommit, baseError, drops }) {
 
   lines.push(
     '',
-    '行と文は C0、分岐は C1 に相当します。C2(条件網羅)は計測していません。分岐は、`if` の真偽、三項演算子、`switch` の `case`、`&&` `||` `??` の各項を通ったかを数えます。',
+    '行は C0、分岐は C1 に相当します。C2(条件網羅)は計測していません。分岐は、`if` の真偽、三項演算子、`switch` の `case`、`&&` `||` `??` の各項を通ったかを数えます。',
   )
 
   const files = base ? changedFiles(base, head) : []

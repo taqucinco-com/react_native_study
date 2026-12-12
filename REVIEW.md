@@ -24,6 +24,6 @@
 
 - import の並びや書式など、lint と型チェックで検出できること。
 - 好みの問題(変数名の言い回し、早期 return の有無など)。
-- `scripts/reset-project.js` と `android/`(生成物)。
+- `scripts/reset-project.js`。
 
 Nit は1回のレビューで5件までにする。

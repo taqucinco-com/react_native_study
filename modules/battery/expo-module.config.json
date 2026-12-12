@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["BatteryModule"]
+  },
+  "android": {
+    "modules": ["com.anonymous.rn.battery.BatteryModule"]
+  }
+}

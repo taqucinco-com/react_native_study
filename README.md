@@ -95,6 +95,24 @@ npx expo start
 # i を入力する
 ```
 
+## iOS ビルドが `cannot find 'exsqlite3_*' in scope` で失敗するとき
+
+`node_modules` を入れ直した後に失敗することがある。
+
+原因は2つ重なっている。
+
+直し方:
+
+```sh
+cd ios && pod install && cd ..
+rm -rf ~/Library/Developer/Xcode/DerivedData/rn-*
+rm -rf ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
+npm run ios
+```
+
+- `pod install` で出る `Unable to determine whether to build ... as a module` の警告(`Pods-rn` と `Pods-ExpoWidgetsTarget` の組み合わせ)は、エラーではない。無視してよい。
+- 予防: `node_modules` を作り直したら、`npm run ios` の前に `pod install` を実行する。
+
 # Storybook
 .storybook/main.ts で対象を決定。
 ```

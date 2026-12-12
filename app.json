@@ -39,14 +39,20 @@
       [
         "expo-widgets",
         {
+          "enableAndroid": true,
           "widgets": [
             {
               "name": "MyWidget",
               "displayName": "My Widget",
               "description": "A sample home screen widget",
               "ios": {
-                "initialLayout": "./widgets/MyWidget.tsx",
+                "initialLayout": "./widgets/MyWidget.ios.tsx",
                 "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"]
+              },
+              "android": {
+                "initialLayout": "./widgets/MyWidget.android.tsx",
+                "targetCellWidth": 3,
+                "targetCellHeight": 2
               }
             }
           ]

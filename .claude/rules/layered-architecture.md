@@ -12,8 +12,8 @@ app → presentation → usecase → domain ← infrastructure
 |---|---|---|
 | `src/domain/` | 型、業務ルール、port(interface)、エラー | domain のみ。React、Expo、ライブラリは不可 |
 | `src/usecase/` | 状態を変える操作(command) | domain のみ。React、TanStack Query、Zustand は不可 |
-| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics、端末の情報、ウィジェットの更新) | domain、`widgets/`、外部ライブラリ、`specs/` |
-| `specs/` | Turbo Native Modules の定義(Codegen の入力)。Kotlin の実装は `android/app/src/main/java/` | `react-native` |
+| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics、端末の情報、ウィジェットの更新) | domain、`widgets/`、外部ライブラリ、`modules/` |
+| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ |
 | `src/di/` 直下 | 依存ごとの受け口(Context とフック) | domain と usecase の型 |
 | `src/di/composition/` | 実装を選んで組み立てる | すべて |
 | `src/presentation/` | 共通部品、query と mutation のフック、store | domain、usecase の型、di の受け口 |
@@ -32,7 +32,7 @@ app → presentation → usecase → domain ← infrastructure
 - domain と usecase は、外部ライブラリを使えない。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - 通信(`fetch` など)と `INFRASTRUCTURE_PACKAGES`(`expo-sqlite`、`expo-crypto`、`zod`)は、画面側で使えない。保存や通信のライブラリを足したら、この一覧に足す。
 - 画面側は、`WRITE_PORTS` の書き込みできる port を使えない。書き込みの port を足したら、この一覧に足す。
-- 対象は `src/`、`specs/`、`widgets/`、`stories/`、`.storybook/`。
+- 対象は `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。
 - `import()` と `require` の指定は、文字列で直接書く。対象のフォルダでは `eslint-disable` などのコメントは効かない。
 - ルールを緩めて通さない。規則を変えるときは、この節、ルール、テストを一緒に直す。
 

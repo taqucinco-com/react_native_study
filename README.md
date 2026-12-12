@@ -67,3 +67,33 @@ Join our community of developers creating universal apps.
 - https://saleksovski.github.io/react-native-android-widget/docs
 - https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/
 - https://developer.android.com/develop/ui/compose/designsystems/material3?hl=ja
+
+# Android
+
+```sh
+npx expo prebuild --platform android
+npx expo run:android
+npx expo start
+# a を入力する
+```
+
+# Storybook
+.storybook/main.ts で対象を決定。
+```
+npm run storybook
+```
+
+Chrome の DevTools で、prefers-color-scheme を上書きします。react-native-web は、この設定の変更を監視しているので、再読み込みなしで反映されます。
+
+1. DevTools を開きます(Cmd+Option+I)。
+2. Cmd+Shift+P でコマンドメニューを開きます。
+3. Show Rendering と入力して、Rendering パネルを開きます。
+4. Emulate CSS media feature prefers-color-scheme を light か dark にします。
+
+# VRT
+```
+npm run vrt:update # npx playwright test --update-snapshot を Docker上で行い、成果物をマウントして持ってくる
+npm run vrt # npx playwright test を Docker上で比較する
+npx playwright show-report
+```
+Playwrightで画面を撮り、比較をしています。

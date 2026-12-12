@@ -5,8 +5,7 @@ import { createSqlitePokeBallRepository } from '@/infrastructure/pokeball/sqlite
 import { createPokemonRepository } from '@/infrastructure/pokemon/pokemonRepositoryImpl'
 import { expoUuidGenerator } from '@/infrastructure/user/expoUuidGenerator'
 import { kvUserIdStore } from '@/infrastructure/user/kvUserIdStore'
-import { createReleasePokemonUseCase } from '@/usecase/pokeball/releasePokemonUseCase'
-import { createTogglePokeBallUseCase } from '@/usecase/pokeball/togglePokeBallUseCase'
+import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'
 
 import type { Container } from './types'
@@ -17,13 +16,10 @@ export function createContainer(): Container {
   const pokemonRepository = createPokemonRepository(createFetchHttpClient())
   const pokeBallRepository = createSqlitePokeBallRepository(createDatabaseProvider())
 
-  const releasePokemon = createReleasePokemonUseCase(pokeBallRepository, analytics)
-
   return {
     pokemonRepository,
     pokeBallReader: pokeBallRepository,
-    togglePokeBall: createTogglePokeBallUseCase(pokeBallRepository, analytics, releasePokemon),
-    releasePokemon,
+    pokeBall: createPokeBallUseCase(pokeBallRepository, analytics),
     registerUser: createRegisterUserUseCase(kvUserIdStore, expoUuidGenerator, analytics),
   }
 }

@@ -1,7 +1,6 @@
 import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
-import type { ReleasePokemon } from '@/usecase/pokeball/releasePokemonUseCase'
-import type { TogglePokeBall } from '@/usecase/pokeball/togglePokeBallUseCase'
+import type { PokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import type { RegisterUser } from '@/usecase/user/registerUserUseCase'
 
 /** 組み立て結果。query は読み取り用の port、command は usecase */
@@ -10,7 +9,6 @@ export type Container = {
   pokemonRepository: PokemonRepository
   pokeBallReader: PokeBallReader
   // command
-  togglePokeBall: TogglePokeBall
-  releasePokemon: ReleasePokemon
+  pokeBall: PokeBallUseCase
   registerUser: RegisterUser
 }

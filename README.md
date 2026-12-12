@@ -138,3 +138,25 @@ Playwrightで画面を撮り、比較をしています。
 ```
 npx expo-router-sitemap
 ```
+
+## Expo Go でブレークポイントを置いてデバッグする(React Native DevTools)
+
+Hermes のアプリは、追加の設定なしで、ブラウザの DevTools からブレークポイントを置いてステップ実行できる。公式: https://docs.expo.dev/debugging/tools/
+
+1. `npx expo start --go` で起動し、エミュレータか実機の Expo Go でアプリを開く。
+2. Expo を起動したターミナルで `j` を押す。React Native DevTools が開く。
+3. Sources タブで、`Cmd+P` でファイル名を検索して開き(例: `(home)/index.tsx`)、行番号をクリックしてブレークポイントを置く。コードに `debugger` と書いても止まる。
+4. アプリを操作して、そのコードを通すと止まる。止まっている間は次のことができる。
+   - 右側の Scope で、変数の値を見る。
+   - 上部のボタンで、再開、ステップオーバー、ステップイン、ステップアウトする。
+   - Console タブで、止まった位置のスコープのコードを実行する。
+5. 例外で止めたいときは、Sources タブの右パネルで Pause on exceptions を有効にする。握りつぶされる例外(Expo Router の `ErrorBoundary` など)は、Pause on caught exceptions も有効にする。
+
+そのほかのタブ: Console(ログ)、Network(`fetch` の通信)、Components(React のコンポーネントの props)、Profiler。
+
+うまくいかないとき:
+
+- `No compatible apps connected` と出る: `j` を押した時点で、Expo Go が Metro につながっていない。アプリの画面(一覧など)を開いたまま、もう一度 `j` を押す。つながらなければ、`adb reverse tcp:8081 tcp:8081` をして、Expo Go でアプリを開き直す。
+- ブレークポイントが止まらない: ターミナルで `r` を押して再読み込みし、置き直す。描画済みの画面は、操作するか再読み込みしないと、そのコードを通らない。React Compiler が有効なので、行がずれて止まらないことがある。その場合は、近くに `debugger` と書く(コミットしない)。
+- ネイティブ側(Kotlin / Swift、ウィジェット、電池残量)は追えない: DevTools は JavaScript だけ。開発ビルドにして、Android Studio や Xcode で見る。
+- `npx expo start --web` で開く `localhost:8081` は Expo Go ではない。その場合は、ブラウザ自体の開発者ツール(Chrome DevTools)を使う。

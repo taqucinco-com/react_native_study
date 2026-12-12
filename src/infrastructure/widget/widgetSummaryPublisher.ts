@@ -4,7 +4,7 @@ import type { MyWidgetProps } from '../../../widgets/MyWidgetProps'
 
 /** ウィジェットのうち、ここで使う操作だけ。テストでは偽物を渡す */
 export type SnapshotTarget = {
-  updateSnapshot(props: MyWidgetProps): void
+  updateSnapshot(props: MyWidgetProps): void | Promise<void>
 }
 
 /** 捕獲の状況をウィジェットの表示に反映する。更新に失敗しても、呼び出し元には伝えない */
@@ -12,7 +12,7 @@ export function createWidgetSummaryPublisher(widget: SnapshotTarget): PokeBallSu
   return {
     publish: async ({ captured, capacity }) => {
       try {
-        widget.updateSnapshot({ captured, capacity })
+        await widget.updateSnapshot({ captured, capacity })
       } catch (error) {
         console.error('[widget] ウィジェットの更新に失敗しました', error)
       }

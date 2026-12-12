@@ -37,7 +37,7 @@ select_device() {
 
 # release は JS を同梱するので、Metro を起動しなくてよい。ABI は指定がなければ接続先の端末の分だけ作る
 build_apk() {
-  # android/ は生成物。ないときだけ作る
+  # android/ は prebuild の生成物(コミット済み)。ないときだけ作る
   [[ -d android ]] || npx expo prebuild --platform android
   local abi="${ANDROID_ABI:-}"
   if [[ -z "$abi" ]]; then

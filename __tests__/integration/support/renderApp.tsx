@@ -19,6 +19,7 @@ function createFakeContainer(): Container {
   return {
     pokemonRepository: fakePokemonRepository,
     pokeBallReader: repository,
+    batteryReader: { getLevel: async () => null },
     pokeBall: createPokeBallUseCase(repository, createFakeAnalytics()),
     registerUser: async () => ({ status: 'alreadyRegistered', userId: 'test-user' }),
   }

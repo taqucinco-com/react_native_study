@@ -33,8 +33,8 @@ jobs:
 
       - run: npm ci
 
-      # android/ はコミットしていないので、スクリプトが expo prebuild で作る。
-      # release APK は、生成される debug keystore で署名される(secrets は不要)
+      # コミットしている android/ をビルドする。
+      # release APK は、android/app/debug.keystore で署名される(secrets は不要)
       - name: Build release APK
         env:
           ANDROID_ABI: x86_64 # エミュレータの分だけ作る

@@ -8,7 +8,7 @@ const architecture = require('./eslint-rules/architecture')
 const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 
 /** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の layerOf */
-const LAYERED = '{src,widgets,stories,.storybook}'
+const LAYERED = '{src,specs,widgets,stories,.storybook}'
 
 /** 指定した層で、グローバル経由の依存を禁止する */
 const restrictGlobals = (files, names, message) => ({

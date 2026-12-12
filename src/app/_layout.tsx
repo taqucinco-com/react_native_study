@@ -9,6 +9,7 @@ import { createContainer } from '@/di/composition/container'
 import { useRegisterUser } from '@/di/registerUser'
 import { Snackbar } from '@/presentation/components/Snackbar'
 import { AnimatedSplashOverlay } from '@/presentation/components/animated-icon'
+import { useBatteryLevel } from '@/presentation/queries/batteryQueries'
 import { createQueryClient } from '@/presentation/queries/createQueryClient'
 import { useQueryLifecycle } from '@/presentation/queries/useQueryLifecycle'
 import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
@@ -29,6 +30,7 @@ export default function RootLayout() {
         <SnackbarProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <RegisterUserOnLaunch />
+            <LogBatteryLevelOnLaunch />
             <AnimatedSplashOverlay />
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -46,5 +48,14 @@ function RegisterUserOnLaunch() {
   useEffect(() => {
     registerUser().catch(console.error)
   }, [registerUser])
+  return null
+}
+
+function LogBatteryLevelOnLaunch() {
+  const { data, error } = useBatteryLevel()
+  useEffect(() => {
+    if (data !== undefined) console.log('[battery] level', data)
+    if (error) console.error(error)
+  }, [data, error])
   return null
 }

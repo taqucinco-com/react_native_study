@@ -67,6 +67,7 @@ Join our community of developers creating universal apps.
 - https://saleksovski.github.io/react-native-android-widget/docs
 - https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/
 - https://developer.android.com/develop/ui/compose/designsystems/material3?hl=ja
+- https://reactnative.dev/docs/turbo-native-modules-introduction?language=typescript&platforms=android
 
 # Android
 

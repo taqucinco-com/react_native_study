@@ -135,6 +135,12 @@ const REJECTED = [
   ['widgets/probe.tsx', "export const f = () => fetch('https://example.com')"],
   ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/infrastructure/http/httpClient'"],
   ['src/presentation/probe.ts', load('../../widgets/MyWidget')],
+  // specs/: 画面側と domain は直接使えない。specs/ も domain や infrastructure に依存しない
+  ['src/presentation/probe.ts', load('../../specs/NativeBattery')],
+  ['src/app/probe.tsx', load('@/../specs/NativeBattery')],
+  ['src/domain/probe.ts', load('../../specs/NativeBattery')],
+  ['specs/probe.ts', load('@/domain/errors')],
+  ['specs/probe.ts', load('expo-sqlite')],
   // src の外の層: story と Storybook の設定
   ['stories/settings/stories.tsx', load('@/infrastructure/http/httpClient')],
   ['stories/settings/stories.tsx', load('@/di/composition/container')],
@@ -206,6 +212,8 @@ const ACCEPTED = [
   ['widgets/probe.tsx', "export type { PokemonResource } from '@/domain/pokemon/pokemon'"],
   ['widgets/probe.tsx', load('expo-widgets')],
   ['src/infrastructure/probe.ts', load('../../widgets/MyWidget')],
+  ['src/infrastructure/probe.ts', load('../../specs/NativeBattery')],
+  ['specs/probe.ts', load('react-native')],
   ['stories/settings/stories.tsx', load('@/app/(tabs)/settings')],
   ['stories/settings/stories.tsx', load('@/di/composition/DependenciesProvider')],
   ['stories/settings/stories.tsx', load('@/di/registerUser')],

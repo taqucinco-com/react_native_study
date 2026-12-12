@@ -30,6 +30,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('body')).toHaveClass(/sb-show-main/)
         await expect(page.locator('#storybook-root > *').first()).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
+        // 画像の読み込みが終わる前に撮ると、環境の速さで写り方が変わる
+        await page.waitForFunction(() => [...document.images].every((image) => image.complete))
 
         // 今回撮った画像を、成否にかかわらず golden の隣に残す
         const actual = join(__dirname, ...route, `__${file}`)

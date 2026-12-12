@@ -15,11 +15,13 @@ const INFRASTRUCTURE_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 /**
  * layers: import してよい層。typeOnly: 型だけ import してよい層。
  * packages: 'none' は外部ライブラリを使えない。'ui' は INFRASTRUCTURE_PACKAGES 以外。'any' はすべて。
+ * except: layers に含めた層のうち、使えないモジュール(src からのパス、拡張子なし)。
  */
 const POLICIES = {
   domain: { layers: ['domain'], packages: 'none' },
   usecase: { layers: ['usecase', 'domain'], packages: 'none' },
-  infrastructure: { layers: ['infrastructure', 'domain'], packages: 'any' },
+  // ウィジェットの表示を更新する処理も、port の実装として infrastructure に置く
+  infrastructure: { layers: ['infrastructure', 'domain', 'widgets'], packages: 'any' },
   // 依存の受け口
   di: { layers: ['di'], typeOnly: ['domain', 'usecase'], packages: 'ui' },
   composition: {
@@ -38,6 +40,28 @@ const POLICIES = {
   },
   // 層に依存しない見た目の共通部分(constants、hooks)
   shared: { layers: ['shared', 'assets'], packages: 'ui' },
+  // 端末のウィジェットの見た目(widgets/)。アプリとは別の環境で描くので、DI と画面の部品は使わない
+  widgets: { layers: ['widgets', 'shared', 'assets'], typeOnly: ['domain'], packages: 'ui' },
+  // story と Storybook の設定(stories/、.storybook/)。結合テストの renderApp と同じく、偽物から
+  // usecase を組み立てて画面に渡す。__tests__/unit/support の偽物も使えるが、jest.fn() を使うもの
+  // (createFakeAnalytics など)は web のビルドで動かないので、その代わりは stories/ に置く
+  stories: {
+    layers: [
+      'stories',
+      'app',
+      'presentation',
+      'di',
+      'composition',
+      'usecase',
+      'domain',
+      'shared',
+      'assets',
+      'testSupport',
+    ],
+    // 本物の実装を組み立てる。expo-sqlite などが web のビルドに失敗する
+    except: ['di/composition/container'],
+    packages: 'ui',
+  },
 }
 
 /** 組み立てを使ってよいのは、ルートの layout だけ */
@@ -45,7 +69,7 @@ const ROOT_LAYOUT = 'src/app/_layout.tsx'
 
 /** 書き込みができる port。画面側は読み取り用の port と usecase を使う */
 const WRITE_PORTS = { 'domain/pokeball/pokeBallRepository': ['PokeBallRepository'] }
-const READ_ONLY_LAYERS = ['app', 'presentation', 'di', 'shared']
+const READ_ONLY_LAYERS = ['app', 'presentation', 'di', 'shared', 'widgets', 'stories']
 
 const toPosix = (file) => file.split(path.sep).join('/')
 
@@ -53,12 +77,16 @@ const toPosix = (file) => file.split(path.sep).join('/')
 function layerOf(file) {
   const [top, first, second] = file.split('/')
   if (top === 'assets') return 'assets'
+  if (top === 'widgets') return 'widgets'
+  if (top === 'stories' || top === '.storybook') return 'stories'
+  // テストの偽物。lint の対象ではなく、stories から使われる側としてだけ現れる
+  if (top === '__tests__' && first === 'unit' && second === 'support') return 'testSupport'
   if (top !== 'src' || !first) return null
   if (first === 'di') return second?.split('.')[0] === 'composition' ? 'composition' : 'di'
   if (first === 'constants' || first === 'hooks' || first === 'global.css') return 'shared'
-  return Object.hasOwn(POLICIES, first) && first !== 'composition' && first !== 'shared'
-    ? first
-    : null
+  // src の直下のフォルダ名と一致しても、src の外や別名の層にはしない
+  const outside = ['composition', 'shared', 'widgets', 'stories']
+  return Object.hasOwn(POLICIES, first) && !outside.includes(first) ? first : null
 }
 
 /** import の指定を、プロジェクト内のパスにする。外部ライブラリは null */
@@ -104,6 +132,7 @@ module.exports = {
       infrastructurePackage:
         '{{specifier}} は infrastructure だけが使います。port を通してください。',
       writePort: '{{from}} は書き込みできる port を使えません。usecase を通してください: {{name}}',
+      except: '{{from}} は {{specifier}} を使えません。',
       dynamic: '依存を検査できないので、import と require の指定は文字列で直接書いてください。',
     },
   },
@@ -145,6 +174,7 @@ module.exports = {
       }
 
       const module = local.replace(/^src\//, '').replace(/\.tsx?$/, '')
+      if (policy.except?.includes(module)) report('except')
       if (READ_ONLY_LAYERS.includes(from) && Object.hasOwn(WRITE_PORTS, module)) {
         const names = importedNames(node)
         const used = WRITE_PORTS[module].filter((name) => !names || names.includes(name))

@@ -1,0 +1,46 @@
+name: Guardrail notice
+
+# ガードレール(規則と、それが効いていることを確かめるテスト)を変えた PR に警告を出す。
+# ルールとテストを一緒に書き換えると CI は通るので、レビューで見落とさないための目印にする。
+# 失敗にはしない。書き込みの権限を使わず summary と注釈だけに出すので、fork からの PR でも動く。
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  guardrail-notice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # HEAD は PR を base にマージしたコミット。1つ目の親が base なので、2世代あれば差分が取れる
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # 一覧は .github/CODEOWNERS と同じ。変えるときは両方を直す
+      - name: Detect guardrail changes
+        run: |
+          pattern='^(eslint-rules/|eslint\.config\.js$|__tests__/lint/|\.claude/|REVIEW\.md$|AGENTS\.md$|package\.json$|\.github/)'
+          changed=$(git diff --name-only HEAD^1 HEAD | grep -E "$pattern" || true)
+          if [ -z "$changed" ]; then
+            echo "ガードレールのファイルは変わっていない。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::warning title=Guardrail changed::ガードレールのファイルが変わっている。ルールを緩めていないか、テストを消していないかをレビューで確かめる。"
+          {
+            echo "## ガードレールのファイルが変わっている"
+            echo
+            echo "ルールとテストを一緒に書き換えると CI は通る。次の変更が、ルールを緩めたり確認を消したりしていないかをレビューで確かめる(\`REVIEW.md\` の「重大」)。"
+            echo
+            while IFS= read -r file; do
+              echo "- \`$file\`"
+            done <<< "$changed"
+          } >> "$GITHUB_STEP_SUMMARY"

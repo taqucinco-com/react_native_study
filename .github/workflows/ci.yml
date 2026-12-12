@@ -16,27 +16,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json # volta.node を使う
           cache: npm
 
       - run: npm ci
 
+      # Expo の SDK が求める版と、入っている版が合わないと失敗する。直すのは `npx expo install --fix`。
+      # SDK が求める版は Expo のサーバーから取るので、ネットワークが必要(オフラインでは確かめずに通る)。
+      # Expo が SDK の中の新しい版を出すと、このステップは変更のない PR でも失敗する。そのときは --fix で合わせる。
+      # expo-doctor は使わない。版の確認は同じで、package.json の scripts と node_modules/.bin の名前の重複
+      # (storybook)など、アプリに影響しない項目でも失敗するため
+      - name: Expo dependency compatibility
+        run: npx expo install --check
+
+      # 基準は「本番の依存に high 以上がない」こと。
+      # - moderate は含めない。残っているのは expo などの推移的な依存(minimatch など)で、Expo の更新を待つしかないため
+      # - devDependencies は含めない。Jest、Storybook、VRT の道具はアプリに入らない。
+      #   開発の依存は、Dependabot(.github/dependabot.yml)の PR で上げる
+      - name: npm audit
+        run: npm audit --omit=dev --audit-level=high
+
       # 生成した型が openapi/ の仕様より古いと失敗する
       - name: OpenAPI types
         run: npm run openapi:check
 
+      # プロジェクト全体を対象にし、警告も失敗にする(package.json の lint)
       - name: Lint
-        run: npx expo lint
+        run: npm run lint
 
       # lint のルール自体が緩められていないかを確かめる
       - name: Architecture guardrail test
         run: npm run test:architecture
 
-      # expo lint は src/ などしか見ないので、書式はテストやスクリプトも含めて確かめる
+      # lint は js と ts だけを見るので、書式は .storybook の tsx なども含めて Prettier で確かめる
       - name: Format check
         run: npm run format:check
 
@@ -49,6 +65,38 @@ jobs:
       - name: Unit test
         run: npx jest --ci
 
+  # PR で足したコミットに、API キーや秘密鍵などが入っていないかを確かめる。
+  # gitleaks のバイナリ(MIT)を直接使う。gitleaks-action は Organization のリポジトリではライセンスキーが要るため使わない。
+  # 誤検出は、該当の行に `gitleaks:allow` のコメントを付けるか、.gitleaksignore に fingerprint を書く
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      # リリースの gitleaks_<版>_checksums.txt の linux_x64 の値。版を上げたら合わせる
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # PR の base から head までのコミットを読む
+          persist-credentials: false
+
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      # 見つけた値はログに出さない(--redact)
+      - name: Scan commits for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose \
+            --log-opts="$BASE_SHA..$HEAD_SHA" .
+
   # 低下は警告だけで、失敗にはしない(テストの成否は check ジョブで分かる)
   coverage:
     runs-on: ubuntu-latest
@@ -57,12 +105,12 @@ jobs:
       contents: read
       pull-requests: write # 結果のコメント
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # base のコミットも計測する
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: npm
@@ -99,9 +147,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: npm
@@ -114,7 +162,7 @@ jobs:
 
       - name: Upload VRT report
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vrt-report
           path: |

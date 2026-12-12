@@ -11,6 +11,17 @@
       }
     }
   },
+  "permissions": {
+    "deny": [
+      "Edit(/eslint-rules/**)",
+      "Edit(/eslint.config.js)",
+      "Edit(/__tests__/lint/**)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -25,6 +36,37 @@
             ],
             "timeout": 300,
             "statusMessage": "カバレッジを計測中"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/lint-file-hook.js"
+            ],
+            "timeout": 30,
+            "statusMessage": "編集したファイルを lint 中"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/stop-check-hook.js"
+            ],
+            "timeout": 180,
+            "statusMessage": "lint、型チェック、アーキテクチャのテストを実行中"
           }
         ]
       }

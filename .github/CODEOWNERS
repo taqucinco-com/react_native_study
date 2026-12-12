@@ -1,0 +1,13 @@
+# ガードレール(規則と、それが効いていることを確かめる仕組み)の持ち主。
+# 書き込みできる人が1人なので、承認を必須にはしていない(ルールセットの承認数は0)。
+# 目的は、変更があったときの通知と、これらがガードレールであることの明示。
+# 同じ一覧を .github/workflows/guardrail-notice.yml にも書いている。変えるときは両方を直す。
+
+/eslint-rules/ @someone-said-so
+/eslint.config.js @someone-said-so
+/__tests__/lint/ @someone-said-so
+/.claude/ @someone-said-so
+/REVIEW.md @someone-said-so
+/AGENTS.md @someone-said-so
+/package.json @someone-said-so
+/.github/ @someone-said-so

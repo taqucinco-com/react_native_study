@@ -114,3 +114,8 @@ npm run vrt # npx playwright test を Docker上で比較する
 npx playwright show-report
 ```
 Playwrightで画面を撮り、比較をしています。
+
+# TIPS
+```
+npx expo-router-sitemap
+```

@@ -1,12 +1,14 @@
 import { Link } from 'expo-router'
-import { Pressable, ScrollView, StyleSheet } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Spacing } from '@/constants/theme'
 import { useTheme } from '@/hooks/use-theme'
 import { ThemedText } from '@/presentation/components/themed-text'
+import { useBatteryLevel } from '@/presentation/queries/batteryQueries'
 
 export default function SettingsScreen() {
   const theme = useTheme()
+  const { data: batteryLevel } = useBatteryLevel()
 
   return (
     <ScrollView
@@ -18,6 +20,16 @@ export default function SettingsScreen() {
           <ThemedText themeColor="textSecondary">›</ThemedText>
         </Pressable>
       </Link>
+      <View accessibilityRole="summary" style={styles.row}>
+        <ThemedText>電池残量</ThemedText>
+        <ThemedText themeColor="textSecondary" testID="battery-level">
+          {batteryLevel === undefined
+            ? ''
+            : batteryLevel === null
+              ? '取得できません'
+              : `${batteryLevel}%`}
+        </ThemedText>
+      </View>
     </ScrollView>
   )
 }

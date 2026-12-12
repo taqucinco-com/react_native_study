@@ -98,7 +98,8 @@ npm run vrt:update -- -g settings    # テスト名で絞って更新
 npm run storybook                    # ブラウザで story を確認(Docker は不要)
 ```
 
-- 撮影は手元も CI も `scripts/vrt.sh` が使う Playwright の Docker イメージ(linux/amd64)で行う。`npx playwright test` を直接実行しない。
+- 撮影は手元も CI も `scripts/vrt.sh` が使う Playwright の Docker イメージ(linux/arm64)で行う。`npx playwright test` を直接実行しない。
+  - 手元(Apple Silicon)も CI(`ubuntu-24.04-arm`)もネイティブで動く。amd64 にすると Mac では QEMU で動き、Chrome が落ちる(Rosetta 2 がないとき)。
 - CI(`.github/workflows/ci.yml` の `vrt` ジョブ)は golden を作らず、ない場合は失敗する。
 
 ### 配置

@@ -1,0 +1,88 @@
+# 依存の更新の PR を作る。CI(ci.yml)の Expo の互換チェック、npm audit、テストを通ったものだけを取り込む
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # 公開直後の版は、乗っ取られて悪意のあるコードが入っていても気づかれていないことがある。数日待ってから更新する
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    # Expo の SDK が版を決めるパッケージ(expo/bundledNativeModules.json にあるもの)。
+    # SDK の中の版は `npx expo install --fix`、SDK を上げるときは `npm install expo@^<SDK>` のあとに
+    # `npx expo install --fix` で、まとめて合わせる。Dependabot は SDK を越えない更新だけを1つの PR(expo-sdk)にまとめる。
+    # Dependabot は SDK が求める版を知らないので、上げすぎた版は CI の `npx expo install --check` で失敗する。
+    # その PR は閉じて、`npx expo install --fix` で合わせる
+    ignore:
+      # expo-* と @expo/* はメジャーの版が SDK の版なので、メジャーだけ止める(SDK の中でマイナーが上がることがある)
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@expo/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jest-expo"
+        update-types: ["version-update:semver-major"]
+      # SDK が版を決めるサードパーティのパッケージは、マイナーも止める
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-gesture-handler"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-reanimated"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-safe-area-context"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-screens"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-web"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-worklets"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      # 先に書いたグループが優先される
+      expo-sdk:
+        patterns:
+          - "expo"
+          - "expo-*"
+          - "@expo/*"
+          - "eslint-config-expo"
+          - "jest-expo"
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "react-native"
+          - "react-native-gesture-handler"
+          - "react-native-reanimated"
+          - "react-native-safe-area-context"
+          - "react-native-screens"
+          - "react-native-web"
+          - "react-native-worklets"
+      # SDK に縛られないパッケージは、マイナーとパッチをまとめる。メジャーは1つずつ PR にする
+      dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # ワークフローはアクションをコミットの SHA で固定している(`@<sha> # vX.Y.Z`)。
+    # Dependabot は SHA と横のバージョンのコメントを一緒に書き換える
+    groups:
+      github-actions:
+        patterns:
+          - "*"

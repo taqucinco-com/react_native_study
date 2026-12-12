@@ -15,7 +15,7 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
+npm run lint                # lint(プロジェクト全体。警告も失敗にする。npx expo lint は src/ しか見ない)
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
@@ -25,13 +25,23 @@ npm run openapi:generate    # openapi/ の仕様から型を生成する(仕様�
 Run lint, typecheck and tests before declaring any task done.
 
 ```bash
-npx expo lint
+npm run lint
 npm run test:architecture
 npm run format:check
 npx tsc --noEmit
 npx jest
 npx expo start --go     # Expo Go で起動(expo-dev-client が入っているため、--go なしでは開発ビルドが対象)
 ```
+
+この一部は自動でも実行する(詳しくは `.claude/rules/guardrail.md` の「自動で働くガードレール」)。jest は自動では実行しないので、終える前に自分で実行する。
+
+```bash
+npx lefthook run pre-commit   # git commit の前に走るもの: ステージしたファイルに Prettier と ESLint
+npx lefthook run pre-push     # git push の前に走るもの: tsc と test:architecture(push するコミットがないときは --force)
+npx lefthook install          # git のフックを入れ直す(通常は npm install のときに入る)
+```
+
+- Claude Code では、ファイルの編集後にそのファイルの ESLint(`scripts/lint-file-hook.js`)、作業を終える前に lint、型チェック、`npm run test:architecture`(`scripts/stop-check-hook.js`)が hook で走る。失敗したら直してから終える。
 
 ## Navigation & Routing
 

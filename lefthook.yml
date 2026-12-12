@@ -1,0 +1,27 @@
+# git のフック。`npm install` のときに `scripts/install-hooks.js` が入れる。
+# CI と同じ確認のうち、速いものだけを先に実行して、外れたことに早く気づく。
+# 一時的に飛ばすときは `LEFTHOOK=0 git commit ...`(CI では同じ確認が走る)
+
+# 変更したファイルだけを確かめる(1〜2秒)。直すのは `npm run format` か `npx eslint --fix`
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: '*.{ts,tsx,js}'
+      run: npx prettier --check {staged_files}
+    - name: eslint
+      glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
+      run: npx eslint --no-warn-ignored {staged_files}
+
+# プロジェクト全体の型と、lint のルールが緩められていないこと(合わせて5秒ほど)。
+# jest(10〜25秒)は重いので CI に任せる
+pre-push:
+  parallel: true
+  jobs:
+    # expo-env.d.ts は .gitignore 対象で、expo start のときに生成される。ないときは ci.yml と同じものを作る
+    - name: typecheck
+      run: |
+        [ -f expo-env.d.ts ] || echo '/// <reference types="expo/types" />' > expo-env.d.ts
+        npx tsc --noEmit
+    - name: architecture
+      run: npm run test:architecture

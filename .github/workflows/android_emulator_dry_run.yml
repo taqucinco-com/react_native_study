@@ -24,7 +24,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: AVD cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.android/avd/*
@@ -40,7 +40,7 @@ jobs:
       # AVD の作成(SDK とシステムイメージの用意、1回の起動確認)は reactivecircus に任せる。
       # このステップで起動したエミュレータは終了するが、AVD は残るので、次のステップで起動し直せる
       - name: Create and check booting AVD
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
           avd-name: ${{ env.ANDROID_AVD_NAME }}
@@ -73,7 +73,7 @@ jobs:
 
       - name: Upload screenshot and screen recording
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-emulator-dry-run
           path: ${{ env.ARTIFACT_DIR }}

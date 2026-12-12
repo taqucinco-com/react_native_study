@@ -13,7 +13,8 @@ import { createQueryClient } from '@/presentation/queries/createQueryClient'
 import { useQueryLifecycle } from '@/presentation/queries/useQueryLifecycle'
 import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
 
-SplashScreen.preventAutoHideAsync()
+// 描画を待たずに進める。失敗は握りつぶさず、未処理の rejection として報告させる
+void SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout() {
   // アプリで一度だけ生成する

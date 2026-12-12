@@ -48,7 +48,8 @@ export function AnimatedSplashOverlay() {
   ) : (
     <View
       onLayout={() => {
-        SplashScreen.hideAsync().finally(() => {
+        // 失敗してもアニメーションは始める。失敗は未処理の rejection として報告させる
+        void SplashScreen.hideAsync().finally(() => {
           setAnimate(true)
         })
       }}

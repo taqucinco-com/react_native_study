@@ -11,7 +11,28 @@ const { ESLint } = require('eslint')
 
 const GUARDS = ['local/architecture', 'no-restricted-globals', 'no-restricted-properties']
 
-const eslint = new ESLint()
+/**
+ * 型の情報を使う検査は、tsconfig の対象として実在するファイルしか読めない(project service)。
+ * ファイルを作らずに検査するので、依存の検査では型の情報を使わない。
+ * 型の情報を使う検査は、tsconfig の外のファイル(default project)として読ませる。
+ */
+const TYPE_AWARE = ['src/presentation/probe.ts', 'src/presentation/probe.tsx']
+const eslint = new ESLint({
+  overrideConfig: {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: false } },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'off',
+      '@typescript-eslint/no-misused-promises': 'off',
+    },
+  },
+})
+const typeAwareEslint = new ESLint({
+  overrideConfig: {
+    files: TYPE_AWARE,
+    languageOptions: { parserOptions: { projectService: { allowDefaultProject: TYPE_AWARE } } },
+  },
+})
 
 /** ファイルは作らず、そのパスにあるものとして検査する */
 async function violations(filePath, code) {
@@ -104,6 +125,65 @@ const REJECTED = [
   ['src/app/probe.tsx', "export const f = () => globalThis.fetch('https://example.com')"],
   ['src/domain/probe.ts', 'export const now = () => new Date()'],
   ['src/usecase/probe.ts', 'export const random = () => Math.random()'],
+  // src の外の層: ウィジェット
+  ['widgets/probe.tsx', load('@/infrastructure/http/httpClient')],
+  ['widgets/probe.tsx', load('@/di/composition/container')],
+  ['widgets/probe.tsx', load('@/di/registerUser')],
+  ['widgets/probe.tsx', load('@/presentation/components/themed-text')],
+  ['widgets/probe.tsx', load('@/domain/errors')],
+  ['widgets/probe.tsx', load('expo-sqlite')],
+  ['widgets/probe.tsx', "export const f = () => fetch('https://example.com')"],
+  ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/infrastructure/http/httpClient'"],
+  ['src/presentation/probe.ts', load('../../widgets/MyWidget')],
+  // src の外の層: story と Storybook の設定
+  ['stories/settings/stories.tsx', load('@/infrastructure/http/httpClient')],
+  ['stories/settings/stories.tsx', load('@/di/composition/container')],
+  ['stories/settings/stories.tsx', load('../../src/di/composition/container')],
+  ['stories/settings/stories.tsx', load('../../__tests__/integration/support/renderApp')],
+  ['stories/settings/stories.tsx', load('../../widgets/MyWidget')],
+  ['stories/settings/stories.tsx', load('expo-sqlite')],
+  [
+    'stories/settings/stories.tsx',
+    "export type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'",
+  ],
+  ['stories/settings/stories.tsx', "export const f = () => fetch('https://example.com')"],
+  ['.storybook/preview.tsx', load('@/infrastructure/http/httpClient')],
+  ['.storybook/preview.tsx', "// eslint-disable-next-line\nimport '@/di/composition/container'"],
+]
+
+/** 型の情報を使う検査と、警告で済ませない検査。指定したルールで止まることを確かめる */
+const REJECTED_BY_RULE = [
+  [
+    'src/presentation/probe.ts',
+    'export const f = (p: () => Promise<void>) => {\n  p()\n}',
+    '@typescript-eslint/no-floating-promises',
+  ],
+  // mutation の onSettled で invalidate の Promise を返し忘れた形
+  [
+    'src/presentation/probe.ts',
+    'export const onSettled = (invalidate: () => Promise<void>) => () => {\n  invalidate()\n}',
+    '@typescript-eslint/no-floating-promises',
+  ],
+  [
+    'src/presentation/probe.ts',
+    'export const f = (p: () => Promise<void>) => {\n  if (p()) return 1\n  return 0\n}',
+    '@typescript-eslint/no-misused-promises',
+  ],
+  [
+    'src/presentation/probe.ts',
+    'export const value: any = 1',
+    '@typescript-eslint/no-explicit-any',
+  ],
+  [
+    'src/presentation/probe.ts',
+    '// @ts-ignore\nexport const value: number = "1"',
+    '@typescript-eslint/ban-ts-comment',
+  ],
+  [
+    'src/presentation/probe.tsx',
+    "import { useEffect } from 'react'\n\nexport function useProbe(value: number) {\n  useEffect(() => {\n    console.log(value)\n  }, [])\n}",
+    'react-hooks/exhaustive-deps',
+  ],
 ]
 
 const ACCEPTED = [
@@ -122,12 +202,43 @@ const ACCEPTED = [
   ],
   ['src/app/_layout.tsx', load('@/di/composition/container')],
   ['src/di/composition/probe.ts', load('@/infrastructure/http/httpClient')],
+  ['widgets/probe.tsx', load('@/constants/theme')],
+  ['widgets/probe.tsx', "export type { PokemonResource } from '@/domain/pokemon/pokemon'"],
+  ['widgets/probe.tsx', load('expo-widgets')],
+  ['src/infrastructure/probe.ts', load('../../widgets/MyWidget')],
+  ['stories/settings/stories.tsx', load('@/app/(tabs)/settings')],
+  ['stories/settings/stories.tsx', load('@/di/composition/DependenciesProvider')],
+  ['stories/settings/stories.tsx', load('@/di/registerUser')],
+  ['stories/settings/stories.tsx', load('../support/fakes')],
+  ['stories/settings/stories.tsx', load('../../__tests__/unit/support/fakes')],
+  [
+    'stories/settings/stories.tsx',
+    "export { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'",
+  ],
+  [
+    'stories/settings/stories.tsx',
+    "export type { RegisterUser } from '@/usecase/user/registerUserUseCase'",
+  ],
+  ['.storybook/main.ts', load('node:url')],
 ]
 
 describe('アーキテクチャのガードレール', () => {
   for (const [filePath, code] of REJECTED) {
     it(`止める: ${filePath}: ${code}`, async () => {
-      assert.notEqual((await violations(filePath, code)).length, 0)
+      // 構文エラーで止まったものは数えない(ルールが効かなくても通ってしまう)
+      const messages = await violations(filePath, code)
+      assert.ok(
+        messages.some((m) => !m.fatal),
+        JSON.stringify(messages),
+      )
+    })
+  }
+
+  for (const [filePath, code, ruleId] of REJECTED_BY_RULE) {
+    it(`止める(${ruleId}): ${filePath}`, async () => {
+      const [result] = await typeAwareEslint.lintText(`${code}\n`, { filePath })
+      const matched = result.messages.filter((m) => m.ruleId === ruleId && m.severity === 2)
+      assert.notEqual(matched.length, 0, JSON.stringify(result.messages))
     })
   }
 

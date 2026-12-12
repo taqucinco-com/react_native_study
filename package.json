@@ -101,6 +101,7 @@
       "!src/**/*{.,-}{test,spec}.{ts,tsx}",
       "!src/app/_layout.tsx",
       "!src/di/composition/container.ts",
+      "!src/**/*.web.{ts,tsx}",
       "!src/hooks/use-color-scheme.ts",
       "!src/presentation/components/animated-icon.tsx",
       "!src/presentation/queries/useQueryLifecycle.ts"

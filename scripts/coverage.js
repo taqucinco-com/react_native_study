@@ -14,11 +14,12 @@ const { parseArgs } = require('node:util')
 
 /** 合計がこのポイント数以上下がったら警告する */
 const WARN_DROP_POINTS = 2
+/** [Istanbul の指標, 表示名, 網羅基準での呼び方] */
 const METRICS = [
-  ['lines', '行'],
-  ['statements', '文'],
-  ['branches', '分岐'],
-  ['functions', '関数'],
+  ['lines', '行', 'C0(命令網羅)'],
+  ['statements', '文', 'C0(命令網羅)'],
+  ['branches', '分岐', 'C1(分岐網羅)'],
+  ['functions', '関数', '—'],
 ]
 
 const run = (command, args, cwd) =>
@@ -129,17 +130,22 @@ function toMarkdown({ base, head, baseCommit, baseError, drops }) {
   }
 
   lines.push(
-    `| 指標 | base (\`${baseCommit?.slice(0, 7) ?? '—'}\`) | この変更 | 差 |`,
-    '|---|---:|---:|---:|',
+    `| 指標 | 相当 | base (\`${baseCommit?.slice(0, 7) ?? '—'}\`) | この変更 | 差 |`,
+    '|---|---|---:|---:|---:|',
   )
-  for (const [metric, label] of METRICS) {
+  for (const [metric, label, equivalent] of METRICS) {
     const before = percent(base?.total, metric)
     const after = percent(head.total, metric)
     const { covered, total } = head.total[metric]
     lines.push(
-      `| ${label} | ${formatPercent(before)} | ${formatPercent(after)} (${covered}/${total}) | ${formatDifference(difference(before, after))} |`,
+      `| ${label} | ${equivalent} | ${formatPercent(before)} | ${formatPercent(after)} (${covered}/${total}) | ${formatDifference(difference(before, after))} |`,
     )
   }
+
+  lines.push(
+    '',
+    '行と文は C0、分岐は C1 に相当します。C2(条件網羅)は計測していません。分岐は、`if` の真偽、三項演算子、`switch` の `case`、`&&` `||` `??` の各項を通ったかを数えます。',
+  )
 
   const files = base ? changedFiles(base, head) : []
   if (files.length > 0) {

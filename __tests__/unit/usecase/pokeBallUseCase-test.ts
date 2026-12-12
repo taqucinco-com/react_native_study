@@ -1,13 +1,19 @@
 import { PokeBallFullError } from '@/domain/errors'
 import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 
-import { createFakeAnalytics, createInMemoryPokeBallRepository, pokemon } from '../support/fakes'
+import {
+  createFakeAnalytics,
+  createFakeSummaryPublisher,
+  createInMemoryPokeBallRepository,
+  pokemon,
+} from '../support/fakes'
 
 const setup = (ids: number[] = []) => {
   const repository = createInMemoryPokeBallRepository(ids.map(pokemon))
   const analytics = createFakeAnalytics()
-  const pokeBall = createPokeBallUseCase(repository, analytics)
-  return { repository, analytics, pokeBall }
+  const summaryPublisher = createFakeSummaryPublisher()
+  const pokeBall = createPokeBallUseCase(repository, analytics, summaryPublisher)
+  return { repository, analytics, summaryPublisher, pokeBall }
 }
 
 describe('捕獲と解放の usecase', () => {
@@ -48,6 +54,59 @@ describe('捕獲と解放の usecase', () => {
 
     await expect(repository.getAll()).resolves.toEqual([])
     expect(analytics.logEvent).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ウィジェットへの通知', () => {
+  it('捕獲すると、捕獲後の数を知らせる', async () => {
+    const { pokeBall, summaryPublisher } = setup([1])
+
+    await pokeBall.toggle(pokemon(2))
+
+    expect(summaryPublisher.publish).toHaveBeenCalledTimes(1)
+    expect(summaryPublisher.publish).toHaveBeenCalledWith({ captured: 2, capacity: 3 })
+  })
+
+  it('toggle で解放しても、解放後の数を知らせる', async () => {
+    const { pokeBall, summaryPublisher } = setup([1, 2])
+
+    await pokeBall.toggle(pokemon(1))
+
+    expect(summaryPublisher.publish).toHaveBeenCalledTimes(1)
+    expect(summaryPublisher.publish).toHaveBeenCalledWith({ captured: 1, capacity: 3 })
+  })
+
+  it('最後の1匹を解放すると、0匹を知らせる', async () => {
+    const { pokeBall, summaryPublisher } = setup([1])
+
+    await pokeBall.release('pokemon-1')
+
+    expect(summaryPublisher.publish).toHaveBeenCalledWith({ captured: 0, capacity: 3 })
+  })
+
+  it('4匹目の捕獲に失敗したときは、知らせない', async () => {
+    const { pokeBall, summaryPublisher } = setup([1, 2, 3])
+
+    await expect(pokeBall.toggle(pokemon(4))).rejects.toThrow(PokeBallFullError)
+
+    expect(summaryPublisher.publish).not.toHaveBeenCalled()
+  })
+
+  it('すでにいないポケモンの解放では、知らせない', async () => {
+    const { pokeBall, summaryPublisher } = setup([1])
+
+    await pokeBall.release('pokemon-1')
+    await pokeBall.release('pokemon-1')
+
+    expect(summaryPublisher.publish).toHaveBeenCalledTimes(1)
+  })
+
+  it('同時に呼んだ操作は、実行した順に、その時点の数を知らせる', async () => {
+    const { pokeBall, summaryPublisher } = setup([1, 2, 3])
+
+    await Promise.all([pokeBall.release('pokemon-1'), pokeBall.toggle(pokemon(4))])
+
+    expect(summaryPublisher.publish.mock.calls.map(([summary]) => summary.captured)).toEqual([2, 3])
   })
 })
 

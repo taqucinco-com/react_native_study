@@ -8,6 +8,7 @@ import { PokeBallReaderProvider } from '@/di/pokeBallReader'
 import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
 import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
 import type { Analytics } from '@/domain/analytics/analytics'
+import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
 import type { PokemonDetail, PokemonResource } from '@/domain/pokemon/pokemon'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
 import { pokeBallOptions } from '@/presentation/queries/pokeBallQueries'
@@ -37,11 +38,14 @@ const pokemonRepository: PokemonRepository = {
 }
 
 const noopAnalytics: Analytics = { setUserId: () => {}, logEvent: () => {} }
+const noopSummaryPublisher: PokeBallSummaryPublisher = { publish: async () => {} }
 
 /** 捕獲済みのポケモンを持つ偽の依存で、ボール画面を描く */
 function BallStory({ captured }: { captured: PokemonDetail[] }) {
   const [repository] = useState(() => createInMemoryPokeBallRepository(captured.map(toResource)))
-  const [pokeBall] = useState(() => createPokeBallUseCase(repository, noopAnalytics))
+  const [pokeBall] = useState(() =>
+    createPokeBallUseCase(repository, noopAnalytics, noopSummaryPublisher),
+  )
   const [queryClient] = useState(() => {
     const client = new QueryClient()
     // 撮影で読み込み中の表示が写らないよう、取得済みの状態から始める

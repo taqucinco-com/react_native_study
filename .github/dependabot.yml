@@ -28,9 +28,9 @@ updates:
         update-types: ["version-update:semver-major"]
       # SDK が版を決めるサードパーティのパッケージは、マイナーも止める
       - dependency-name: "react"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "@types/react"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native"
@@ -38,7 +38,7 @@ updates:
       - dependency-name: "react-native-gesture-handler"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-reanimated"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "react-native-safe-area-context"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-screens"
@@ -46,6 +46,11 @@ updates:
       - dependency-name: "react-native-web"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-worklets"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # SDK が版を決めるパッケージのうち、版を完全に固定(`19.3.0` のように ^ や ~ なし)しているものは、パッチも止める。
+      # SDK が求める版と違うと `npx expo install --check` で失敗する(react、react-dom、reanimated、worklets)
+      # TypeScript も SDK が求める版(`~6.0.3`)がある。メジャーとマイナーを止める
+      - dependency-name: "typescript"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       # 先に書いたグループが優先される

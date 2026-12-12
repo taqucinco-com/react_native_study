@@ -22,7 +22,7 @@ paths:
 - TypeScript の `strict` を前提にする。`any` と型アサーション(`as`)で型エラーを黙らせない。
 - コメントと UI の文言は日本語。コメントには「なぜそうするか」を書き、コードを読めば分かることは書かない。
 - import の並びは「外部パッケージ」「`@/` のパス(パス順)」「相対パス」の3グループに分け、間を空行で区切る。層をまたぐ import は `@/` を使う。
-- ファクトリー関数は `createXxx`、usecase は `createXxxUseCase` と `type Xxx`、infrastructure の実装は技術名を前に付ける(`createSqlitePokeBallRepository`、`kvUserIdStore`)。
+- ファクトリー関数は `createXxx`、usecase は `createXxxUseCase` と `type Xxx`(操作をまとめた型は `type XxxUseCase`)、infrastructure の実装は技術名を前に付ける(`createSqlitePokeBallRepository`、`kvUserIdStore`)。
 
 ## React
 

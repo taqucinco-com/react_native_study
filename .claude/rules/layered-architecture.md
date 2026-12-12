@@ -61,9 +61,11 @@ lint で確かめられるのは次の範囲まで。残りはレビューで確
 ## query と command
 
 - **query**(読み取り): `presentation/queries/` に `queryOptions` / `infiniteQueryOptions` を置き、依存は引数で受ける。画面は `useQuery` で購読する。読み取りを usecase に通さない。
-- **command**(書き込み): 業務ルールは domain、手順は `src/usecase/<機能>/<動詞><対象>UseCase.ts`。mutation の `mutationFn` から呼ぶ。
+- **command**(書き込み): 業務ルールは domain、手順は `src/usecase/<機能>/` の usecase。mutation の `mutationFn` から呼ぶ。
   - mutation の `onSettled` で関係する query を invalidate し、その Promise を return する。
-  - usecase は1つの関数型(`type TogglePokeBall = (pokemon) => Promise<...>`)として公開する。
+  - 操作が1つの usecase は、1つの関数型(`type RegisterUser = () => Promise<...>`、`<動詞><対象>UseCase.ts`)として公開する。
+  - 同じデータを書き換える操作が複数あるときは、1つの型にまとめる(`type PokeBallUseCase = { toggle, release }`、`<対象>UseCase.ts`)。
+  - 業務ルールを守るために直列に実行する必要がある操作は、usecase の中で直列にする。mutation の `scope` に頼らない。
   - 1つの query で済む読み取りに usecase を挟まない。
 
 ## 状態の持ち主

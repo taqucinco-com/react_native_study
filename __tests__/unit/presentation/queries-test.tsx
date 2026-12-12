@@ -3,14 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { PokeBallReaderProvider, usePokeBallReader } from '@/di/pokeBallReader'
+import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
 import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
-import { TogglePokeBallProvider } from '@/di/togglePokeBall'
 import {
   useCapturedPokemons,
   useTogglePokeBallMutation,
 } from '@/presentation/queries/pokeBallQueries'
-import { createReleasePokemonUseCase } from '@/usecase/pokeball/releasePokemonUseCase'
-import { createTogglePokeBallUseCase } from '@/usecase/pokeball/togglePokeBallUseCase'
+import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import {
   pokemonListOptions,
   usePokemonList,
@@ -29,8 +28,7 @@ import {
 function setup(initialIds: number[] = []) {
   const repository = createInMemoryPokeBallRepository(initialIds.map(pokemon))
   const analytics = createFakeAnalytics()
-  const release = createReleasePokemonUseCase(repository, analytics)
-  const toggle = createTogglePokeBallUseCase(repository, analytics, release)
+  const pokeBall = createPokeBallUseCase(repository, analytics)
   const snackbar = createSnackbarStore()
   const client = new QueryClient({
     defaultOptions: {
@@ -40,11 +38,11 @@ function setup(initialIds: number[] = []) {
   })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <PokeBallReaderProvider value={repository}>
-      <TogglePokeBallProvider value={toggle}>
+      <PokeBallUseCaseProvider value={pokeBall}>
         <QueryClientProvider client={client}>
           <SnackbarProvider store={snackbar}>{children}</SnackbarProvider>
         </QueryClientProvider>
-      </TogglePokeBallProvider>
+      </PokeBallUseCaseProvider>
     </PokeBallReaderProvider>
   )
   return { repository, snackbar, wrapper }

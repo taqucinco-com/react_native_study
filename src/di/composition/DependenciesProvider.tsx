@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { PokeBallReaderProvider } from '@/di/pokeBallReader'
+import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
 import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
 import { RegisterUserProvider } from '@/di/registerUser'
-import { ReleasePokemonProvider } from '@/di/releasePokemon'
-import { TogglePokeBallProvider } from '@/di/togglePokeBall'
 
 import type { Container } from './types'
 
@@ -19,11 +18,9 @@ export function DependenciesProvider({
   return (
     <PokemonRepositoryProvider value={container.pokemonRepository}>
       <PokeBallReaderProvider value={container.pokeBallReader}>
-        <TogglePokeBallProvider value={container.togglePokeBall}>
-          <ReleasePokemonProvider value={container.releasePokemon}>
-            <RegisterUserProvider value={container.registerUser}>{children}</RegisterUserProvider>
-          </ReleasePokemonProvider>
-        </TogglePokeBallProvider>
+        <PokeBallUseCaseProvider value={container.pokeBall}>
+          <RegisterUserProvider value={container.registerUser}>{children}</RegisterUserProvider>
+        </PokeBallUseCaseProvider>
       </PokeBallReaderProvider>
     </PokemonRepositoryProvider>
   )

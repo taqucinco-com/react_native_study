@@ -1,8 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { usePokeBallReader } from '@/di/pokeBallReader'
-import { useReleasePokemon } from '@/di/releasePokemon'
-import { useTogglePokeBall } from '@/di/togglePokeBall'
+import { usePokeBallUseCase } from '@/di/pokeBallUseCase'
 import { PokeBallFullError } from '@/domain/errors'
 import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
 import type { PokemonResource } from '@/domain/pokemon/pokemon'
@@ -10,9 +9,6 @@ import type { PokemonResource } from '@/domain/pokemon/pokemon'
 import { useSnackbar } from '../stores/snackbarStore'
 
 export const pokeBallKey = ['pokeBall'] as const
-
-// 同じ scope の mutation は直列に実行される(上限チェックの競合を防ぐ)
-const pokeBallScope = { id: 'pokeBall' }
 
 export const pokeBallOptions = (reader: PokeBallReader) =>
   queryOptions({
@@ -36,15 +32,14 @@ function usePokeBallErrorHandler() {
 }
 
 export function useTogglePokeBallMutation() {
-  const togglePokeBall = useTogglePokeBall()
+  const pokeBall = usePokeBallUseCase()
   const queryClient = useQueryClient()
   const show = useSnackbar((state) => state.show)
   const handleError = usePokeBallErrorHandler()
 
   return useMutation({
-    mutationFn: (pokemon: PokemonResource) => togglePokeBall(pokemon),
+    mutationFn: (pokemon: PokemonResource) => pokeBall.toggle(pokemon),
     networkMode: 'always',
-    scope: pokeBallScope,
     onSuccess: (result, pokemon) => {
       if (result === 'captured') show(`${pokemon.name}を捕獲しました。`)
     },
@@ -55,15 +50,14 @@ export function useTogglePokeBallMutation() {
 }
 
 export function useReleasePokemonMutation() {
-  const releasePokemon = useReleasePokemon()
+  const pokeBall = usePokeBallUseCase()
   const queryClient = useQueryClient()
   const show = useSnackbar((state) => state.show)
   const handleError = usePokeBallErrorHandler()
 
   return useMutation({
-    mutationFn: (name: string) => releasePokemon(name),
+    mutationFn: (name: string) => pokeBall.release(name),
     networkMode: 'always',
-    scope: pokeBallScope,
     onSuccess: (released) => {
       if (released) show('リリースしました。')
     },

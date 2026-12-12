@@ -12,7 +12,8 @@ on:
 
 jobs:
   claude-review:
-    # Dependabot などのボットが作った PR はレビューしない(依存の更新は CI の check で確かめる)
+    # Dependabot などのボットが作った PR はレビューしない(依存の更新は CI の check で確かめる)。
+    # レビューが必要なときは、PR に `@claude` でコメントして手動で実行する運用にする(claude.yml)
     if: github.event.pull_request.user.type != 'Bot'
 
     runs-on: ubuntu-latest

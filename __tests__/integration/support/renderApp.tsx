@@ -6,20 +6,25 @@ import { DependenciesProvider } from '@/di/composition/DependenciesProvider'
 import type { Container } from '@/di/composition/types'
 import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
 import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
+import { createSyncPokeBallWidgetUseCase } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'
 
 import {
   createFakeAnalytics,
+  createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   fakePokemonRepository,
 } from '../../unit/support/fakes'
 
-/** 外部(PokeAPI、SQLite、Analytics)だけを偽物にして、usecase は本物を組み立てる */
+/** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、usecase は本物を組み立てる */
 function createFakeContainer(): Container {
   const repository = createInMemoryPokeBallRepository()
+  const summaryPublisher = createFakeSummaryPublisher()
   return {
     pokemonRepository: fakePokemonRepository,
     pokeBallReader: repository,
-    pokeBall: createPokeBallUseCase(repository, createFakeAnalytics()),
+    batteryReader: { getLevel: async () => null },
+    pokeBall: createPokeBallUseCase(repository, createFakeAnalytics(), summaryPublisher),
+    syncPokeBallWidget: createSyncPokeBallWidgetUseCase(repository, summaryPublisher),
     registerUser: async () => ({ status: 'alreadyRegistered', userId: 'test-user' }),
   }
 }

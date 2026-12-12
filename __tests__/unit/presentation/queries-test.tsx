@@ -19,6 +19,7 @@ import { createSnackbarStore, SnackbarProvider } from '@/presentation/stores/sna
 
 import {
   createFakeAnalytics,
+  createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   fakePokemonRepository,
   pokemon,
@@ -28,7 +29,7 @@ import {
 function setup(initialIds: number[] = []) {
   const repository = createInMemoryPokeBallRepository(initialIds.map(pokemon))
   const analytics = createFakeAnalytics()
-  const pokeBall = createPokeBallUseCase(repository, analytics)
+  const pokeBall = createPokeBallUseCase(repository, analytics, createFakeSummaryPublisher())
   const snackbar = createSnackbarStore()
   const client = new QueryClient({
     defaultOptions: {

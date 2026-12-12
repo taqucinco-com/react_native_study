@@ -157,7 +157,7 @@ maestro check-syntax __tests__/e2e/settings_terms.yaml  # 構文の確認(端末
 - flow は端末内のこのアプリの保存データを消す(`clearState`)。
 - 一覧は PokeAPI から取得するので、端末にネットワークが必要。
 - 結果(JUnit、ログ、失敗時のスクリーンショット、録画)は `e2e-artifacts/` に出る。端末の画面や通知が写るので、コミットしない。録画は最長3分。
-- `android/` は生成物で、スクリプトはないときだけ作る。`app.json` やネイティブの依存を変えたら、先に `npx expo prebuild --platform android` を実行する。
+- `android/` は `expo prebuild` の生成物をコミットしている。スクリプトはないときだけ作る。`app.json` やネイティブの依存を変えたら、先に `npx expo prebuild --platform android` を実行する。`android/` には手で書いたコード(`battery/` と `MainApplication.kt` の登録)があるので、`--clean` は付けず、実行後に差分を確認する。
 
 ### flow を書くとき
 

@@ -8,7 +8,8 @@
     "scheme": "rn",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.anonymous.rn"
     },
     "android": {
       "adaptiveIcon": {
@@ -44,6 +45,7 @@
               "displayName": "My Widget",
               "description": "A sample home screen widget",
               "ios": {
+                "initialLayout": "./widgets/MyWidget.tsx",
                 "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"]
               }
             }

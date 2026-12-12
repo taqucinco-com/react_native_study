@@ -12,12 +12,14 @@ app → presentation → usecase → domain ← infrastructure
 |---|---|---|
 | `src/domain/` | 型、業務ルール、port(interface)、エラー | domain のみ。React、Expo、ライブラリは不可 |
 | `src/usecase/` | 状態を変える操作(command) | domain のみ。React、TanStack Query、Zustand は不可 |
-| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics) | domain と外部ライブラリ |
+| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics、ウィジェットの更新) | domain、`widgets/`、外部ライブラリ |
 | `src/di/` 直下 | 依存ごとの受け口(Context とフック) | domain と usecase の型 |
 | `src/di/composition/` | 実装を選んで組み立てる | すべて |
 | `src/presentation/` | 共通部品、query と mutation のフック、store | domain、usecase の型、di の受け口 |
 | `src/app/` | 画面とレイアウト | presentation、di の受け口、domain、usecase の型、`constants`、`hooks`。ほかのルート、`infrastructure`、`di/composition` は不可(ルートの `_layout.tsx` だけ `di/composition` を使う) |
 | `src/constants/`、`src/hooks/` | 層に依存しない見た目の共通部分 | `constants`、`hooks`、assets、UI のライブラリ |
+| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く | `widgets/`、`constants`、`hooks`、assets、domain の型、UI のライブラリ。di、presentation、infrastructure は不可。表示の更新は infrastructure から port の実装として行う |
+| `stories/`、`.storybook/` | story と Storybook の設定 | 画面側と同じ範囲(`src/app/` のルートを含む)、`di/composition` の `DependenciesProvider` と型、偽物から組み立てる usecase、`__tests__/unit/support` の偽物。`di/composition/container.ts`、infrastructure、ほかの `__tests__/` は不可。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く |
 
 - 構成は package by layer。機能が増えて1つの変更で多くの層を行き来するようになったら、`features/<機能>/{domain,usecase,infrastructure,presentation}` に移す。
 
@@ -29,8 +31,16 @@ app → presentation → usecase → domain ← infrastructure
 - domain と usecase は、外部ライブラリを使えない。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - 通信(`fetch` など)と `INFRASTRUCTURE_PACKAGES`(`expo-sqlite`、`expo-crypto`、`zod`)は、画面側で使えない。保存や通信のライブラリを足したら、この一覧に足す。
 - 画面側は、`WRITE_PORTS` の書き込みできる port を使えない。書き込みの port を足したら、この一覧に足す。
-- `import()` と `require` の指定は、文字列で直接書く。`src/` では `eslint-disable` などのコメントは効かない。
+- 対象は `src/`、`widgets/`、`stories/`、`.storybook/`。
+- `import()` と `require` の指定は、文字列で直接書く。対象のフォルダでは `eslint-disable` などのコメントは効かない。
 - ルールを緩めて通さない。規則を変えるときは、この節、ルール、テストを一緒に直す。
+
+ルールとテストを一緒に書き換えると lint もテストも通るので、ガードレール自体の変更は次の仕組みで目立たせ、人がレビューで確かめる。
+
+- Claude Code は `eslint-rules/**`、`eslint.config.js`、`__tests__/lint/**` を編集できない(`.claude/settings.json` の `permissions.deny`)。規則を変えるときは、人が直す。
+- ガードレールのファイル(上の3つ、`.claude/`、`REVIEW.md`、`AGENTS.md`、`package.json`、`.github/`)を変えた PR には、CI の `guardrail-notice` ジョブが警告を出す(失敗にはしない)。
+- 同じファイルの持ち主を `.github/CODEOWNERS` に書き、変更を通知する。一覧を変えるときは、`CODEOWNERS` と `.github/workflows/guardrail-notice.yml` を一緒に直す。
+- `main` はルールセットで守る。PR を必須にし、CI の `check` と `vrt` が通らないとマージできない。force push と削除はできない。書き込みできる人が1人なので、承認は必須にしていない。
 
 lint で確かめられるのは次の範囲まで。残りはレビューで確かめる。
 

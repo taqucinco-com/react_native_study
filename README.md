@@ -7,13 +7,18 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 1. Install dependencies
 
    ```bash
+   make setup
    npm install
    ```
 
 2. Start the app
 
    ```bash
-   npx expo start
+   # あらかじめAndroid Emulatorを起動しておいてください
+   npx expo run:android # expo-dev-client 前提で起動します、初回だけはとても時間がかかります
+   # 実機やエミュレーターが複数つながっているときは、-d (--device) でインストール先を選べます
+   # npx expo run:android -d          # 一覧から対話で選ぶ
+   # npx expo run:android -d "Pixel 8" # デバイス名を指定する
    ```
 
 In the output, you'll find options to open the app in a
@@ -75,6 +80,18 @@ npx expo prebuild --platform android
 npx expo run:android
 npx expo start
 # a を入力する
+```
+
+# iOS
+
+前提: Xcode と rbenv が入っていること。
+
+```sh
+make setup # 初回だけ。.ruby-version の Ruby と CocoaPods を rbenv で入れる
+npx expo prebuild --platform ios
+npx expo run:ios # pod install もこの中で実行される
+npx expo start
+# i を入力する
 ```
 
 # Storybook

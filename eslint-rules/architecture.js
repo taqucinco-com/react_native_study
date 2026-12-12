@@ -21,8 +21,8 @@ const POLICIES = {
   domain: { layers: ['domain'], packages: 'none' },
   usecase: { layers: ['usecase', 'domain'], packages: 'none' },
   // ウィジェットの表示を更新する処理も、port の実装として infrastructure に置く
-  // Turbo Native Modules の定義(specs/)も、port の実装から使う
-  infrastructure: { layers: ['infrastructure', 'domain', 'widgets', 'specs'], packages: 'any' },
+  // ローカルの Expo モジュール(modules/)も、port の実装から使う
+  infrastructure: { layers: ['infrastructure', 'domain', 'widgets', 'modules'], packages: 'any' },
   // 依存の受け口
   di: { layers: ['di'], typeOnly: ['domain', 'usecase'], packages: 'ui' },
   composition: {
@@ -41,8 +41,8 @@ const POLICIES = {
   },
   // 層に依存しない見た目の共通部分(constants、hooks)
   shared: { layers: ['shared', 'assets'], packages: 'ui' },
-  // Turbo Native Modules の定義(specs/)。Codegen の入力で、react-native 以外には依存しない
-  specs: { layers: ['specs'], packages: 'ui' },
+  // ローカルの Expo モジュール(modules/)の JS 側。ネイティブの関数を公開するだけで、アプリの層に依存しない
+  modules: { layers: ['modules'], packages: 'ui' },
   // 端末のウィジェットの見た目(widgets/)。アプリとは別の環境で描くので、DI と画面の部品は使わない
   widgets: { layers: ['widgets', 'shared', 'assets'], typeOnly: ['domain'], packages: 'ui' },
   // story と Storybook の設定(stories/、.storybook/)。結合テストの renderApp と同じく、偽物から
@@ -72,7 +72,7 @@ const ROOT_LAYOUT = 'src/app/_layout.tsx'
 
 /** 書き込みができる port。画面側は読み取り用の port と usecase を使う */
 const WRITE_PORTS = { 'domain/pokeball/pokeBallRepository': ['PokeBallRepository'] }
-const READ_ONLY_LAYERS = ['app', 'presentation', 'di', 'shared', 'widgets', 'specs', 'stories']
+const READ_ONLY_LAYERS = ['app', 'presentation', 'di', 'shared', 'widgets', 'modules', 'stories']
 
 const toPosix = (file) => file.split(path.sep).join('/')
 
@@ -81,7 +81,7 @@ function layerOf(file) {
   const [top, first, second] = file.split('/')
   if (top === 'assets') return 'assets'
   if (top === 'widgets') return 'widgets'
-  if (top === 'specs') return 'specs'
+  if (top === 'modules') return 'modules'
   if (top === 'stories' || top === '.storybook') return 'stories'
   // テストの偽物。lint の対象ではなく、stories から使われる側としてだけ現れる
   if (top === '__tests__' && first === 'unit' && second === 'support') return 'testSupport'
@@ -89,7 +89,7 @@ function layerOf(file) {
   if (first === 'di') return second?.split('.')[0] === 'composition' ? 'composition' : 'di'
   if (first === 'constants' || first === 'hooks' || first === 'global.css') return 'shared'
   // src の直下のフォルダ名と一致しても、src の外や別名の層にはしない
-  const outside = ['composition', 'shared', 'widgets', 'specs', 'stories']
+  const outside = ['composition', 'shared', 'widgets', 'modules', 'stories']
   return Object.hasOwn(POLICIES, first) && !outside.includes(first) ? first : null
 }
 

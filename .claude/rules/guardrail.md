@@ -23,7 +23,7 @@ paths:
 
 | 守るもの | 仕組み | 確かめるコマンド | 外れたとき |
 |---|---|---|---|
-| 依存の向き、層ごとに使えるライブラリと実行環境の機能、書き込みの port(`src/`、`widgets/`、`stories/`、`.storybook/`) | `eslint-rules/architecture.js` と `eslint.config.js` | `npm run lint` | エラー |
+| 依存の向き、層ごとに使えるライブラリと実行環境の機能、書き込みの port(`src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`) | `eslint-rules/architecture.js` と `eslint.config.js` | `npm run lint` | エラー |
 | Promise の扱い漏れ(`onSettled` で invalidate の Promise を返し忘れるなど)、`any`、`@ts-ignore` などのコメント(`src/`) | typescript-eslint の型の情報を使う検査(`eslint.config.js`) | `npm run lint` | エラー |
 | フックの依存配列の漏れ、ほかの lint の警告 | `react-hooks/exhaustive-deps` をエラーにし、lint を `--max-warnings 0` で実行する(`package.json` の `lint`) | `npm run lint` | エラー |
 | 上のルールが緩められていないこと | `__tests__/lint/architecture-test.js` | `npm run test:architecture` | エラー |
@@ -53,7 +53,7 @@ paths:
 - `--no-verify` や `LEFTHOOK=0` でフックを飛ばして通さない。飛ばしても CI で同じ確認が走る。
 - Stop の hook は、前回すべて通った変更と同じなら測り直さない(記録は `node_modules/.cache/stop-check-hook`)。
 
-- `src/`、`widgets/`、`stories/`、`.storybook/` では、`eslint-disable` などのコメントでルールを外せない。
+- `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/` では、`eslint-disable` などのコメントでルールを外せない。
 - `npx expo lint` は引数がないと `src/` しか見ない。lint は `npm run lint` で実行する。
 - 守れる範囲と、lint で確かめられない SOLID の原則は、`layered-architecture.md` の「ガードレール(lint)」を参照する。
 - ルールとテストを一緒に書き換えると通ってしまうので、これらの変更は `guardrail-notice` の警告を目印に、レビューで確かめる。書き込みできる人が1人なので、承認は必須にしていない。

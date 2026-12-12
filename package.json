@@ -77,14 +77,6 @@
     "prepare": "node scripts/install-hooks.js"
   },
   "private": true,
-  "codegenConfig": {
-    "name": "NativeBatterySpec",
-    "type": "modules",
-    "jsSrcsDir": "specs",
-    "android": {
-      "javaPackageName": "com.anonymous.rn.battery"
-    }
-  },
   "volta": {
     "node": "26.13.1"
   },

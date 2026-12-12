@@ -1,5 +1,7 @@
 import type { Analytics } from '@/domain/analytics/analytics'
+import type { PokeBallSummary } from '@/domain/pokeball/pokeBall'
 import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
+import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
 import type { PokemonResource } from '@/domain/pokemon/pokemon'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
 
@@ -25,6 +27,9 @@ export function createInMemoryPokeBallRepository(
 
 export const createFakeAnalytics = () =>
   ({ setUserId: jest.fn(), logEvent: jest.fn() }) satisfies Analytics
+
+export const createFakeSummaryPublisher = () =>
+  ({ publish: jest.fn(async (_summary: PokeBallSummary) => {}) }) satisfies PokeBallSummaryPublisher
 
 export const fakePokemonRepository: PokemonRepository = {
   getList: async () => ({ count: 0, results: [] }),

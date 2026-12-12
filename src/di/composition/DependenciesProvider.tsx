@@ -4,6 +4,7 @@ import { PokeBallReaderProvider } from '@/di/pokeBallReader'
 import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
 import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
 import { RegisterUserProvider } from '@/di/registerUser'
+import { SyncPokeBallWidgetProvider } from '@/di/syncPokeBallWidget'
 
 import type { Container } from './types'
 
@@ -19,7 +20,9 @@ export function DependenciesProvider({
     <PokemonRepositoryProvider value={container.pokemonRepository}>
       <PokeBallReaderProvider value={container.pokeBallReader}>
         <PokeBallUseCaseProvider value={container.pokeBall}>
-          <RegisterUserProvider value={container.registerUser}>{children}</RegisterUserProvider>
+          <SyncPokeBallWidgetProvider value={container.syncPokeBallWidget}>
+            <RegisterUserProvider value={container.registerUser}>{children}</RegisterUserProvider>
+          </SyncPokeBallWidgetProvider>
         </PokeBallUseCaseProvider>
       </PokeBallReaderProvider>
     </PokemonRepositoryProvider>

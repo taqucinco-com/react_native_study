@@ -1,21 +1,28 @@
 import { Text, VStack } from '@expo/ui/swift-ui'
 import { containerBackground, font, foregroundStyle } from '@expo/ui/swift-ui/modifiers'
-import { createWidget, type WidgetEnvironment } from 'expo-widgets'
+import { createWidget } from 'expo-widgets'
 
-type MyWidgetProps = {
-  count: number
+export type MyWidgetProps = {
+  captured: number
+  capacity: number
 }
 
-const MyWidget = (props: MyWidgetProps, environment: WidgetEnvironment) => {
+const MyWidget = (props: MyWidgetProps) => {
   'widget'
+  const remaining = props.capacity - props.captured
   return (
-    <VStack modifiers={[containerBackground('#E6F0FF', 'widget')]}>
-      <Text modifiers={[font({ weight: 'bold', size: 16 }), foregroundStyle('#000000')]}>
-        Count: {props.count}
+    <VStack spacing={4} modifiers={[containerBackground('#E6F0FF', 'widget')]}>
+      <Text modifiers={[font({ size: 13 }), foregroundStyle('#3C4A66')]}>捕獲したポケモン</Text>
+      <Text modifiers={[font({ weight: 'bold', size: 32 }), foregroundStyle('#000000')]}>
+        {`${props.captured} / ${props.capacity} 匹`}
       </Text>
-      <Text>Family: {environment.widgetFamily}</Text>
+      <Text modifiers={[font({ size: 13 }), foregroundStyle('#3C4A66')]}>
+        {remaining > 0 ? `あと ${remaining} 匹つかまえられます` : 'ボールがいっぱいです'}
+      </Text>
     </VStack>
   )
 }
 
-export default createWidget('MyWidget', MyWidget, { count: 0 })
+// 起動時の同期(SyncPokeBallWidget)で実際の数に更新するまでの、初期の表示。
+// widgets/ は domain の値を読めないので、上限は POKE_BALL_CAPACITY と同じ値を書く
+export default createWidget('MyWidget', MyWidget, { captured: 0, capacity: 3 })

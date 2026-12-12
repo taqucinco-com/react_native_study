@@ -7,6 +7,7 @@ import { useColorScheme } from 'react-native'
 import { DependenciesProvider } from '@/di/composition/DependenciesProvider'
 import { createContainer } from '@/di/composition/container'
 import { useRegisterUser } from '@/di/registerUser'
+import { useSyncPokeBallWidget } from '@/di/syncPokeBallWidget'
 import { Snackbar } from '@/presentation/components/Snackbar'
 import { AnimatedSplashOverlay } from '@/presentation/components/animated-icon'
 import { createQueryClient } from '@/presentation/queries/createQueryClient'
@@ -29,6 +30,7 @@ export default function RootLayout() {
         <SnackbarProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <RegisterUserOnLaunch />
+            <SyncWidgetOnLaunch />
             <AnimatedSplashOverlay />
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -46,5 +48,13 @@ function RegisterUserOnLaunch() {
   useEffect(() => {
     registerUser().catch(console.error)
   }, [registerUser])
+  return null
+}
+
+function SyncWidgetOnLaunch() {
+  const syncPokeBallWidget = useSyncPokeBallWidget()
+  useEffect(() => {
+    syncPokeBallWidget().catch(console.error)
+  }, [syncPokeBallWidget])
   return null
 }

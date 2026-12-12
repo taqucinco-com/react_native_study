@@ -1,6 +1,7 @@
 import { pokeBallEvent, type Analytics } from '@/domain/analytics/analytics'
-import { assertCanCapture, isCaptured } from '@/domain/pokeball/pokeBall'
+import { assertCanCapture, isCaptured, summarize } from '@/domain/pokeball/pokeBall'
 import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
+import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
 import type { PokemonResource } from '@/domain/pokemon/pokemon'
 
 export type ToggleResult = 'captured' | 'released'
@@ -19,8 +20,12 @@ export type PokeBallUseCase = {
 export function createPokeBallUseCase(
   repository: PokeBallRepository,
   analytics: Analytics,
+  summaryPublisher: PokeBallSummaryPublisher,
 ): PokeBallUseCase {
   let queue: Promise<unknown> = Promise.resolve()
+
+  // 保存した結果を読み直して知らせる。計算した値ではなく、正である保存データを元にする
+  const publishSummary = async () => summaryPublisher.publish(summarize(await repository.getAll()))
 
   const serialize = <T>(task: () => Promise<T>): Promise<T> => {
     const result = queue.then(task)
@@ -33,6 +38,7 @@ export function createPokeBallUseCase(
     if (!isCaptured(await repository.getAll(), name)) return false
     await repository.delete(name)
     analytics.logEvent(pokeBallEvent(name, false))
+    await publishSummary()
     return true
   }
 
@@ -46,6 +52,7 @@ export function createPokeBallUseCase(
     assertCanCapture(captured)
     await repository.insert({ name: pokemon.name, url: pokemon.url })
     analytics.logEvent(pokeBallEvent(pokemon.name, true))
+    await publishSummary()
     return 'captured'
   }
 

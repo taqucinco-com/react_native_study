@@ -69,3 +69,5 @@ __tests__/vrt/**/__*.png
 
 # E2E の実行結果(端末のスクリーンショットや録画を含むのでコミットしない)
 /e2e-artifacts/
+# Playwright MCP のスナップショットとスクリーンショット
+/.playwright-mcp/

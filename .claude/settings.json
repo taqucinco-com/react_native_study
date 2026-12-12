@@ -16,7 +16,8 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
-      "Bash(git push * -f*)"
+      "Bash(git push * -f*)",
+      "mcp__playwright__browser_run_code_unsafe"
     ]
   },
   "hooks": {

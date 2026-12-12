@@ -43,6 +43,20 @@ npx lefthook install          # git のフックを入れ直す(通常は npm in
 
 - Claude Code では、ファイルの編集後にそのファイルの ESLint(`scripts/lint-file-hook.js`)、作業を終える前に lint、型チェック、`npm run test:architecture`(`scripts/stop-check-hook.js`)が hook で走る。失敗したら直してから終える。
 
+## ブラウザで動かして確かめる(Playwright MCP)
+
+端末やシミュレータがない環境(VM、Devin など)では、web 版を Playwright MCP(`.mcp.json` の `playwright`)で操作して確かめる。
+
+```bash
+npx expo start --web --port 8081   # web 版を起動。ブラウザは http://localhost:8081
+```
+
+- ブラウザは headless の Chromium。入っていなければ、`npx @playwright/mcp@0.0.87 install-browser chrome-for-testing` を実行する(初回だけ。約100MB)。Google Chrome が入っている環境(GitHub Actions の Ubuntu など)では、`.mcp.json` の `--browser chromium` を `--browser chrome` にすると、インストールがいらない。root で動くコンテナでは、`args` に `--no-sandbox` が要ることがある。
+- スクリーンショットの `filename` に相対パスを渡すと、リポジトリ直下に保存される。省略するか、`.playwright-mcp/` の下を指定する。
+- これは Expo Go ではなく、Metro が配信する react-native-web の web 版。ネイティブの機能(ウィジェット、電池残量、`NativeTabs` の見た目、SQLite)は、web では実機と違う動きになる。web で確かめられたことを、端末でも動くことの証拠にしない。
+- 既知: 開発画面に `NativeTabs` のハイドレーションの警告(`id` の食い違い)が出る。アプリの動作には影響しないので、直さず無視してよい。
+- 撮った画像とスナップショットは `.playwright-mcp/` に出る(コミットしない)。
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.

@@ -138,3 +138,17 @@ Playwrightで画面を撮り、比較をしています。
 ```
 npx expo-router-sitemap
 ```
+
+## Expo Go でブレークポイントを置いてデバッグする(React Native DevTools)
+
+1. `npx expo start --go` で起動し、Expo Go でアプリを開く。
+2. ターミナルで `j` を押す。DevTools が開く。
+3. Sources タブで `Cmd+P` からファイルを開き、行番号をクリックしてブレークポイントを置く(コードに `debugger` と書いても止まる)。
+4. アプリを操作して止める。Scope で変数を見て、上部のボタンでステップ実行する。Console では止まった位置のコードを実行できる。
+5. 例外で止めるには、Sources の右パネルで Pause on exceptions(握りつぶされる例外は Pause on caught exceptions も)を有効にする。
+
+うまくいかないとき:
+
+- `No compatible apps connected`: アプリの画面を開いたまま、もう一度 `j` を押す。つながらなければ `adb reverse tcp:8081 tcp:8081` をして、アプリを開き直す。
+- 止まらない: `r` で再読み込みして置き直す。React Compiler で行がずれることがあるので、その場合は近くに `debugger` を書く(コミットしない)。
+- 対象は JavaScript だけ。ネイティブ側(ウィジェット、電池残量)は追えない。web 版(`--web`)は Chrome DevTools を使う。

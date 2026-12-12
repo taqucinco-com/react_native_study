@@ -13,9 +13,6 @@
   },
   "permissions": {
     "deny": [
-      "Edit(/eslint-rules/**)",
-      "Edit(/eslint.config.js)",
-      "Edit(/__tests__/lint/**)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",

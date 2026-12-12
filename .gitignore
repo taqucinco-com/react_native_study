@@ -48,8 +48,8 @@ GoogleService-Info.plist
 example
 
 # generated native folders
+# /android はコミットする
 /ios
-/android
 
 # カバレッジの計測結果
 coverage/

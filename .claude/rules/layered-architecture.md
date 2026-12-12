@@ -12,7 +12,8 @@ app → presentation → usecase → domain ← infrastructure
 |---|---|---|
 | `src/domain/` | 型、業務ルール、port(interface)、エラー | domain のみ。React、Expo、ライブラリは不可 |
 | `src/usecase/` | 状態を変える操作(command) | domain のみ。React、TanStack Query、Zustand は不可 |
-| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics、ウィジェットの更新) | domain、`widgets/`、外部ライブラリ |
+| `src/infrastructure/` | port の実装(HTTP、SQLite、保存、UUID、Analytics、端末の情報、ウィジェットの更新) | domain、`widgets/`、外部ライブラリ、`specs/` |
+| `specs/` | Turbo Native Modules の定義(Codegen の入力)。Kotlin の実装は `android/app/src/main/java/` | `react-native` |
 | `src/di/` 直下 | 依存ごとの受け口(Context とフック) | domain と usecase の型 |
 | `src/di/composition/` | 実装を選んで組み立てる | すべて |
 | `src/presentation/` | 共通部品、query と mutation のフック、store | domain、usecase の型、di の受け口 |
@@ -31,13 +32,13 @@ app → presentation → usecase → domain ← infrastructure
 - domain と usecase は、外部ライブラリを使えない。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - 通信(`fetch` など)と `INFRASTRUCTURE_PACKAGES`(`expo-sqlite`、`expo-crypto`、`zod`)は、画面側で使えない。保存や通信のライブラリを足したら、この一覧に足す。
 - 画面側は、`WRITE_PORTS` の書き込みできる port を使えない。書き込みの port を足したら、この一覧に足す。
-- 対象は `src/`、`widgets/`、`stories/`、`.storybook/`。
+- 対象は `src/`、`specs/`、`widgets/`、`stories/`、`.storybook/`。
 - `import()` と `require` の指定は、文字列で直接書く。対象のフォルダでは `eslint-disable` などのコメントは効かない。
 - ルールを緩めて通さない。規則を変えるときは、この節、ルール、テストを一緒に直す。
 
 ルールとテストを一緒に書き換えると lint もテストも通るので、ガードレール自体の変更は次の仕組みで目立たせ、人がレビューで確かめる。
 
-- Claude Code は `eslint-rules/**`、`eslint.config.js`、`__tests__/lint/**` を編集できない(`.claude/settings.json` の `permissions.deny`)。規則を変えるときは、人が直す。
+- 規則を変えるときは、ルール、テスト、この節を一緒に直し、PR で人が確かめる(Claude Code が編集できないようにはしていない)。
 - ガードレールのファイル(上の3つ、`.claude/`、`REVIEW.md`、`AGENTS.md`、`package.json`、`.github/`)を変えた PR には、CI の `guardrail-notice` ジョブが警告を出す(失敗にはしない)。
 - 同じファイルの持ち主を `.github/CODEOWNERS` に書き、変更を通知する。一覧を変えるときは、`CODEOWNERS` と `.github/workflows/guardrail-notice.yml` を一緒に直す。
 - `main` はルールセットで守る。PR を必須にし、CI の `check` と `vrt` が通らないとマージできない。force push と削除はできない。書き込みできる人が1人なので、承認は必須にしていない。

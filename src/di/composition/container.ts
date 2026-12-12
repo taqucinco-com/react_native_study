@@ -1,4 +1,5 @@
 import { consoleAnalytics } from '@/infrastructure/analytics/consoleAnalytics'
+import { nativeBatteryReader } from '@/infrastructure/battery/nativeBatteryReader'
 import { createFetchHttpClient } from '@/infrastructure/http/fetchHttpClient'
 import { createDatabaseProvider } from '@/infrastructure/pokeball/database'
 import { createSqlitePokeBallRepository } from '@/infrastructure/pokeball/sqlitePokeBallRepository'
@@ -21,6 +22,7 @@ export function createContainer(): Container {
   return {
     pokemonRepository,
     pokeBallReader: pokeBallRepository,
+    batteryReader: nativeBatteryReader,
     pokeBall: createPokeBallUseCase(pokeBallRepository, analytics, expoWidgetSummaryPublisher),
     syncPokeBallWidget: createSyncPokeBallWidgetUseCase(
       pokeBallRepository,

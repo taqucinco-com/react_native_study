@@ -10,6 +10,7 @@ import { useRegisterUser } from '@/di/registerUser'
 import { useSyncPokeBallWidget } from '@/di/syncPokeBallWidget'
 import { Snackbar } from '@/presentation/components/Snackbar'
 import { AnimatedSplashOverlay } from '@/presentation/components/animated-icon'
+import { useBatteryLevel } from '@/presentation/queries/batteryQueries'
 import { createQueryClient } from '@/presentation/queries/createQueryClient'
 import { useQueryLifecycle } from '@/presentation/queries/useQueryLifecycle'
 import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
@@ -31,6 +32,7 @@ export default function RootLayout() {
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <RegisterUserOnLaunch />
             <SyncWidgetOnLaunch />
+            <LogBatteryLevelOnLaunch />
             <AnimatedSplashOverlay />
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -56,5 +58,14 @@ function SyncWidgetOnLaunch() {
   useEffect(() => {
     syncPokeBallWidget().catch(console.error)
   }, [syncPokeBallWidget])
+  return null
+}
+
+function LogBatteryLevelOnLaunch() {
+  const { data, error } = useBatteryLevel()
+  useEffect(() => {
+    if (data !== undefined) console.log('[battery] level', data)
+    if (error) console.error(error)
+  }, [data, error])
   return null
 }

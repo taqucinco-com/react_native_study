@@ -28,7 +28,7 @@ paths:
 | 対象 | 方法 |
 |---|---|
 | entities と features の `model/`(業務ルールと usecase) | 偽の port(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
-| port の実装(slice の `infrastructure/` と shared) | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
+| port の実装(slice の `api/` と shared) | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
 | query と mutation のフック | `renderHook` に、使う依存の Provider だけを包んだ wrapper を渡す |
 | 画面の操作と遷移 | 結合テスト(下の節) |
 | 画面の見た目(レイアウトの差分) | VRT(下の節) |
@@ -61,7 +61,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 ```
 
 - 計測対象は `package.json` の `jest.collectCoverageFrom`。外すのは、実装を組み立てるファイル、端末の機能に直接依存する画面側のファイル、web 専用のファイル(`*.web.ts(x)`)だけ。数値を上げるために外さない。web 専用のファイルは、ローカルの開発用で本番のアプリでは使わないので外す(判断は人が行った)。
-- port の実装(slice の `infrastructure/` と shared)は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
+- port の実装(slice の `api/` と shared)は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
 - 型定義(`.d.ts`)、`__tests__/`、`__mocks__/`、テストの名前のファイルは、`src/` に置かれても外す。生成ファイルは `src/**/generated/` に置く。この場所は、カバレッジと書式(Prettier)の対象外で、アーキテクチャのルールは適用する。
 - 外すファイルは E2E か端末で確かめる。テストできる処理は、そのファイルに混ぜない。
 - 比較は `scripts/coverage.js` が行う。合計の行、分岐、関数のどれかが 2 ポイント以上下がると警告する(失敗にはしない)。Istanbul の「文」は、行とほぼ同じ指標なので数えない。base も作業ツリーの計測対象の設定で測る。

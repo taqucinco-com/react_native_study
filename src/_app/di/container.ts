@@ -2,8 +2,8 @@ import {
   createDatabaseProvider,
   createSqlitePokeBallRepository,
   expoWidgetSummaryPublisher,
-} from '@/entities/pokeball/infrastructure'
-import { createPokemonRepository } from '@/entities/pokemon/infrastructure'
+} from '@/entities/pokeball'
+import { createPokemonRepository } from '@/entities/pokemon'
 import { createPokeBallUseCase } from '@/features/pokeball'
 import { createRegisterUserUseCase } from '@/features/register-user'
 import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget'

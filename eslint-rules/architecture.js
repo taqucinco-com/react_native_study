@@ -17,7 +17,8 @@ const SLICED = ['entities', 'features']
 
 /**
  * slice の中の segment と、同じ slice の中で import してよい segment。
- * model は業務ルールと手順だけを持つ純粋なコード。infrastructure は port の実装で、組み立てだけが使う。
+ * model は業務ルールと手順だけを持つ純粋なコード。api は backend や端末とのやり取り(query、mutation、
+ * port の実装、DTO の変換)。
  */
 const SEGMENTS = {
   model: ['model', 'lib', 'config'],
@@ -25,7 +26,6 @@ const SEGMENTS = {
   ui: ['model', 'api', 'ui', 'lib', 'config'],
   lib: ['lib', 'config'],
   config: ['config'],
-  infrastructure: ['model', 'infrastructure', 'lib', 'config'],
   '@x': ['model'],
 }
 
@@ -35,10 +35,10 @@ const SEGMENTS = {
  */
 const CROSS_IMPORT_LAYERS = ['entities']
 
-/** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の infrastructure の segment(と下の例外)だけが使う */
-const INFRASTRUCTURE_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
+/** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
+const EXTERNAL_IO_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 
-/** INFRASTRUCTURE_PACKAGES の例外。architecture.md の「Domain の定義」で zod を認めている */
+/** EXTERNAL_IO_PACKAGES の例外。architecture.md の「Domain の定義」で zod を認めている */
 const PACKAGE_EXCEPTIONS = [
   { where: (u) => u.layer === 'entities' && u.segment === 'model', packages: ['zod'] },
 ]
@@ -49,9 +49,6 @@ const WRITE_PORT_USERS = ['features', '_app']
 
 /** 組み立てを使ってよいのは、ルートの layout だけ */
 const ROOT_LAYOUT = 'src/app/_layout.tsx'
-
-/** port の実装(infrastructure の入口)を import してよい場所 */
-const COMPOSITION = 'src/_app/di/'
 
 /** story が使ってよい _app のモジュール。本物を組み立てる container は web のビルドに失敗する */
 const STORIES_APP = ['src/_app/di/DependenciesProvider', 'src/_app/di/types']
@@ -80,17 +77,23 @@ function describe(file) {
   if (first === 'app' && second) return { layer: 'pages' }
   if (first === 'shared' || SLICED.includes(first)) {
     if (!second) return null
+    // infrastructure は前のアーキテクチャ(レイヤード)の用語。FSD では使わない
+    if (second === 'infrastructure' || third === 'infrastructure') return null
     const unit = `${first}/${second}`
     if (SLICED.includes(first)) {
       if (third === undefined) return { layer: first, unit, slice: second, entry: 'public' }
       if (!Object.hasOwn(SEGMENTS, third)) return null
       if (third === '@x' && !CROSS_IMPORT_LAYERS.includes(first)) return null
-      const entry = parts.length === 4 && third === 'infrastructure' ? 'infrastructure' : null
-      return { layer: first, unit, slice: second, segment: third, entry, rest: parts.slice(4) }
+      return {
+        layer: first,
+        unit,
+        slice: second,
+        segment: third,
+        entry: null,
+        rest: parts.slice(4),
+      }
     }
     if (third === undefined) return { layer: 'shared', unit, entry: 'public' }
-    // shared は外界との境界そのものなので、実装も segment の直下に置く。infrastructure/ は作らない
-    if (third === 'infrastructure') return null
     return { layer: 'shared', unit, segment: third, entry: null }
   }
   return null
@@ -128,10 +131,10 @@ const importedNames = (node) => {
   })
 }
 
-/** 外部ライブラリの扱い。'none' は使えない、'ui' は INFRASTRUCTURE_PACKAGES 以外、'any' はすべて */
+/** 外部ライブラリの扱い。'none' は使えない、'ui' は EXTERNAL_IO_PACKAGES 以外、'any' はすべて */
 function packagePolicy(from) {
   if (from.layer === '_app' || from.layer === 'shared') return 'any'
-  if (from.segment === 'infrastructure') return 'any'
+  if (SLICED.includes(from.layer) && from.segment === 'api') return 'any'
   if (SLICED.includes(from.layer) && from.segment === 'model') return 'none'
   return 'ui'
 }
@@ -160,13 +163,11 @@ module.exports = {
       selfAlias:
         '同じ slice の中は相対パスで import してください(@/ や自分の index.ts を通すと循環します): {{specifier}}',
       segment: '{{segment}} は、同じ slice の {{target}} に依存できません: {{specifier}}',
-      infrastructure:
-        'port の実装(infrastructure)は、組み立て(src/_app/di)だけが import できます: {{specifier}}',
       typeOnly: '{{from}} は {{to}} の型だけを import できます(import type): {{specifier}}',
       package:
-        'model は外部ライブラリを使えません。port の向こう側(infrastructure)に置いてください: {{specifier}}',
-      infrastructurePackage:
-        '{{specifier}} は infrastructure の segment だけが使います。port を通してください。',
+        'model は外部ライブラリを使えません。port を定義し、実装を api segment か shared に置いてください: {{specifier}}',
+      externalPackage:
+        '{{specifier}} は shared と slice の api segment だけが使います。port を通してください。',
       writePort:
         '{{from}} は書き込みできる port を使えません。features の usecase を通してください: {{name}}',
       except: '{{from}} は {{specifier}} を使えません。',
@@ -189,8 +190,8 @@ module.exports = {
       const policy = packagePolicy(from)
       if (policy === 'any' || allowedPackage(from, specifier)) return
       if (policy === 'none') return report('package')
-      if (INFRASTRUCTURE_PACKAGES.some((n) => specifier === n || specifier.startsWith(`${n}/`))) {
-        report('infrastructurePackage')
+      if (EXTERNAL_IO_PACKAGES.some((n) => specifier === n || specifier.startsWith(`${n}/`))) {
+        report('externalPackage')
       }
     }
 
@@ -201,14 +202,13 @@ module.exports = {
         // 同じ slice(shared は同じ segment)の中
         if (!report.relative || to.entry === 'public') return report('selfAlias')
         if (SLICED.includes(from.layer)) {
-          if (to.segment === '@x') return report('segment', { segment: from.segment, target: '@x' })
+          if (to.segment === '@x')
+            return report('segment', { segment: from.segment ?? 'index.ts', target: '@x' })
           const allowed = from.segment ? SEGMENTS[from.segment] : Object.keys(SEGMENTS)
           const target = to.segment
-          if (!allowed.includes(target) || (!from.segment && target === 'infrastructure')) {
+          if (!allowed.includes(target)) {
             report('segment', { segment: from.segment ?? 'index.ts', target })
           }
-        } else if (to.segment === 'infrastructure' && from.segment !== 'infrastructure') {
-          report('segment', { segment: from.segment ?? 'index.ts', target: 'infrastructure' })
         }
         return
       }
@@ -230,14 +230,11 @@ module.exports = {
         return report('layer', { to: to.layer })
       }
 
-      // ほかの unit からは、公開 API(index.ts)か、組み立て用の infrastructure の入口だけ
+      // ほかの unit からは、公開 API(index.ts)だけ
       if (to.layer === 'shared' || SLICED.includes(to.layer)) {
         if (to.segment === '@x')
           return report('crossImport', { name: to.rest?.[0], layer: to.layer })
         if (!to.entry) return report('publicApi')
-        if (to.entry === 'infrastructure' && !file.startsWith(COMPOSITION)) {
-          return report('infrastructure')
-        }
       }
 
       // 書き込みできる port
@@ -281,10 +278,11 @@ module.exports = {
         return
       }
       if (to.layer === 'widgets' || to.layer === 'modules') {
-        // ウィジェットの表示とネイティブのモジュールは、port の実装から使う。
+        // ウィジェットの表示とネイティブのモジュールは、port の実装(slice の api segment)から使う。
         // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)からも使える
+        const byApi = SLICED.includes(from.layer) && from.segment === 'api'
         const byShared = to.layer === 'modules' && from.layer === 'shared'
-        if (from.segment !== 'infrastructure' && !byShared) report('layer', { to: to.layer })
+        if (!byApi && !byShared) report('layer', { to: to.layer })
         return
       }
       if (to.layer === 'assets') {
@@ -303,7 +301,6 @@ module.exports = {
         }
         if (to.layer === 'pages') return
         if (to.segment === '@x' || !to.entry) return report('publicApi')
-        if (to.entry === 'infrastructure') return report('infrastructure')
         const names = WRITE_PORTS[moduleOf(local)]
         if (names) {
           const imported = importedNames(node)

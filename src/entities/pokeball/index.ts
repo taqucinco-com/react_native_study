@@ -1,5 +1,8 @@
+export { createDatabaseProvider } from './api/database'
+export { expoWidgetSummaryPublisher } from './api/expoWidgetSummaryPublisher'
 export { pokeBallKey, pokeBallOptions, useCapturedPokemons } from './api/pokeBallQueries'
 export { PokeBallReaderProvider, usePokeBallReader } from './api/pokeBallReaderContext'
+export { createSqlitePokeBallRepository } from './api/sqlitePokeBallRepository'
 export { PokeBallFullError } from './model/errors'
 export { summarize, isCaptured, assertCanCapture, type PokeBallSummary } from './model/pokeBall'
 export { type PokeBallReader, type PokeBallRepository } from './model/pokeBallRepository'

@@ -248,17 +248,18 @@ entities/
 - port は使う側の slice の `model/` に置き、使う側の言葉で名前を付ける(`PokeBallRepository.insert(pokemon)`。`SqliteClient.run(sql)` にしない)。`ports/` というフォルダは作らない。
 - interface を作るのは差し替えたい境界だけ(通信、DB、保存、時刻や UUID、Analytics)。ただの計算関数には作らない。
 - 読み取り側には書き込めない port を渡す(例: `PokeBallReader` は `getAll()` だけ。`PokeBallRepository` がそれを継承して書き込みを足す)。
-- 実装の置き場所は、層で分ける。
-  - entities と features: 同じ slice の `infrastructure/` に置き、`infrastructure/index.ts` から公開する。import できるのは組み立て(`src/_app/di/`)だけ。slice の `index.ts` からは実装を公開しない。`expo-sqlite` などが画面側と Storybook(web のビルド)に入るため。
-  - shared: shared は外界との境界そのものなので、実装も segment の直下に置き、segment の `index.ts` から公開する(例: `shared/api/fetchHttpClient.ts`、`shared/auth/kvUserIdStore.ts`)。`infrastructure/` は作らない。
-  - どちらの実装も、画面やフックで直接作らず、組み立てで作って受け口から渡す(テストで偽物に差し替えられるようにするため)。
+- 実装は、backend や端末とのやり取りを担う場所に置く。
+  - entities と features: 同じ slice の `api/` に置き、slice の `index.ts` から公開する(例: `entities/pokeball/api/sqlitePokeBallRepository.ts`)。DTO から entity への変換(mapper)も `api/` に置く(例: `entities/pokemon/api/pokemonMapper.ts`)。
+  - shared: segment の直下に置き、segment の `index.ts` から公開する(例: `shared/api/fetchHttpClient.ts`、`shared/auth/kvUserIdStore.ts`)。
+  - `infrastructure/` は前のアーキテクチャ(レイヤード)の用語なので、FSD では作らない。
+  - 実装は、画面やフックで直接作らず、組み立て(`src/_app/di/`)で作って受け口から渡す(テストで偽物に差し替えられるようにするため)。lint では止まらないので、レビューで確かめる。
 
 ```
 entities/pokeball/
-  model/            pokeBall.ts(上限の規則)、pokeBallRepository.ts(port)
-  api/              pokeBallQueries.ts(query)、pokeBallReaderContext.ts(受け口)
-  infrastructure/   sqlitePokeBallRepository.ts(port の実装)、index.ts
-  index.ts          model と api の公開 API
+  model/   pokeBall.ts(上限の規則)、pokeBallRepository.ts(port)
+  api/     pokeBallQueries.ts(query)、pokeBallReaderContext.ts(受け口)、
+           sqlitePokeBallRepository.ts(port の実装)、database.ts
+  index.ts 公開 API
 ```
 
 ### DI
@@ -273,7 +274,7 @@ entities/pokeball/
   - これは Service Locator に近い形だと理解したうえで、範囲を狭く保つために採用している。
 - 依存を足す手順:
   1. slice の `model/` に port を定義する。
-  2. 実装を置く。entities と features は `infrastructure/` に置き、`infrastructure/index.ts` から export する。shared は segment の直下に置き、segment の `index.ts` から export する。
+  2. 実装を置く。entities と features は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
   3. `api/` に受け口を置き、slice の `index.ts` から export する。
   4. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。
   5. 結合テストの偽の Container(`__tests__/integration/support/renderApp.tsx`)にも足す。
@@ -330,11 +331,11 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 
 | フォルダ | 置くもの | import してよいもの | 使ってよい側 |
 |---|---|---|---|
-| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | `infrastructure/` の segment(表示の更新を port の実装として行う) |
-| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、`infrastructure/` の segment(`@/modules/<名前>/src/...` の別名で import する) |
+| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | slice の `api/`(表示の更新を port の実装として行う) |
+| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、slice の `api/`(`@/modules/<名前>/src/...` の別名で import する) |
 | `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`src/_app/di/` の `DependenciesProvider` と型、`__tests__/unit/support` の偽物 | なし |
 
-- story は `src/_app/di/container.ts` と slice の `infrastructure/` を使えない(`expo-sqlite` が web のビルドに失敗する)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
+- story は `src/_app/di/container.ts` を使えない(本物の実装を組み立てるため)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
 
 ## 依存のルール
 
@@ -350,13 +351,13 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
   - `@x` のファイルに書けるのは、同じ slice の `model/` の型の再公開(`export type { X } from '../model/x'`)だけ。定義、値の再公開、`export *` は書かない。`@x` を、slice をまたぐ禁止の抜け道にしないため。
 - **公開 API**: slice(shared は segment)の外からは、`@/<層>/<slice>` の `index.ts` だけを import できる。
   - slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)。
-  - すべての slice、shared の segment、slice の `infrastructure/` に `index.ts` を置く。
-- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config`、`infrastructure` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている。
-  - `model/` は、同じ slice の `api/`、`ui/`、`infrastructure/` を使えない。
-  - `infrastructure/` を使えるのは、`infrastructure/` だけ。
-- **port の実装**: slice の `infrastructure/` の入口は、組み立て(`src/_app/di/`)だけが import できる。shared には `infrastructure/` を作らない。
+  - すべての slice と shared の segment に `index.ts` を置く。
+- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている。
+  - `model/` は、同じ slice の `api/`、`ui/` を使えない。
+  - `api/` は、同じ slice の `ui/` を使えない。
+- **infrastructure**: 前のアーキテクチャの用語なので、slice の segment にも shared の中にも `infrastructure/` を作らない。
 - **model の純粋さ**: features と entities の `model/` は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
-- **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と slice の `infrastructure/` だけで使える。例外は zod で、entities の `model/` でも使える。
+- **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と slice の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
   - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは port の実装に閉じ込め、画面や query から直接呼ばない。
 - **書き込みの port**: `PokeBallRepository` などの書き込みできる port は、features(usecase)と `_app` だけが使える。
 - **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。

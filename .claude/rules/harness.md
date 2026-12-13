@@ -16,8 +16,8 @@ paths:
 目的は、業務ルールを外部(API、DB、端末の機能)や画面の都合から切り離し、差し替えと単体テストができる状態を保つこと。
 
 - 依存は `_app → app(pages)→ features → entities → shared` の向きにする。同じ層のほかの slice は import せず、公開 API(`index.ts`)を通す。
-- 処理を足すときは、置き場所(層、slice、segment)を先に決める。業務ルールは entities の `model/`、状態を変える手順(usecase)は features の `model/`、query と mutation は `api/`、外部とのやり取りは slice の `infrastructure/` か shared、表示は `ui/` と `app/`。
-- 外部の機能が必要になったら、使う側の言葉で port を `model/` に定義し、実装を slice の `infrastructure/`(shared は segment の直下)に置いて、`src/_app/di/` で組み立てて渡す。
+- 処理を足すときは、置き場所(層、slice、segment)を先に決める。業務ルールは entities の `model/`、状態を変える手順(usecase)は features の `model/`、query と mutation は `api/`、外部とのやり取り(port の実装、DTO の変換)は slice の `api/` か shared、表示は `ui/` と `app/`。
+- 外部の機能が必要になったら、使う側の言葉で port を `model/` に定義し、実装を slice の `api/`(shared は segment の直下)に置いて、`src/_app/di/` で組み立てて渡す。
 - 抽象は、差し替えたい境界にだけ作る。
 - 状態は、正となる場所(Single Source of Truth)を1つにする。
   - 状態を足す前に、持ち主を決める。判断基準は「正がアプリのメモリの外にあるか」。持ち主の選び方は `architecture.md` の「状態管理」。

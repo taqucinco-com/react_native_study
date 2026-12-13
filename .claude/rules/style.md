@@ -41,7 +41,7 @@ paths:
 
 ## データの変換とエラー
 
-- API の取得(CRUD)は `src/shared/api/endpoints/` に置き、応答を zod で検証して API の形(DTO)のまま返す。entity の型への変換は、その slice の `infrastructure/` で行う。DTO を entities の `model/` や画面に出さない。
+- API の取得(CRUD)は `src/shared/api/endpoints/` に置き、応答を zod で検証して API の形(DTO)のまま返す。entity の型への変換(mapper)は、その slice の `api/` で行う。DTO を entities の `model/` や画面に出さない。
 - API の仕様は、使うエンドポイントと項目だけを `openapi/` に書く。型は `npm run openapi:generate` で `src/shared/api/generated/` に生成してコミットする。生成物は手で直さない。
 - 生成した型は実行時に検証しないので、zod のスキーマも書き、両者の型が一致することを型チェックで確かめる(`endpoints/pokemon.ts` の `DtoMatchesSpec`)。
 - 通信の失敗は意味のあるエラー(`FetchError` など)に包み、元のエラーは `cause` に残す。

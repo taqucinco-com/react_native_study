@@ -1,1 +1,0 @@
-export { createPokemonRepository } from './pokemonRepository'

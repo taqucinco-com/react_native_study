@@ -42,7 +42,7 @@ const CROSS_IMPORT_LAYERS = ['entities']
  */
 const API_SEGMENT_LAYERS = ['entities']
 
-/** features の model のうち、純粋に保つ command のファイル(`<名前>Command.ts`) */
+/** 純粋に保つ command のファイル(`<名前>Command.ts`)。features の model と _app に置く */
 const COMMAND_FILE = /Command\.tsx?$/
 
 /** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
@@ -144,6 +144,8 @@ const importedNames = (node) => {
 
 /** 外部ライブラリの扱い。'none' は使えない、'ui' は EXTERNAL_IO_PACKAGES 以外、'any' はすべて */
 function packagePolicy(from, file) {
+  // command は、どの層に置いても純粋に保つ
+  if (from.layer === '_app' && COMMAND_FILE.test(file)) return 'none'
   if (from.layer === '_app' || from.layer === 'shared') return 'any'
   if (SLICED.includes(from.layer) && from.segment === 'api') return 'any'
   // 純粋に保つのは、entities の model(業務ルール)と features の command
@@ -180,7 +182,7 @@ module.exports = {
       segment: '{{segment}} は、同じ slice の {{target}} に依存できません: {{specifier}}',
       typeOnly: '{{from}} は {{to}} の型だけを import できます(import type): {{specifier}}',
       package:
-        'entities の model と features の command は外部ライブラリを使えません。外部とのやり取りは entities の api segment か shared に置き、引数で受け取ってください: {{specifier}}',
+        'entities の model と command(`<名前>Command.ts`)は外部ライブラリを使えません。外部とのやり取りは entities の api segment か shared に置き、引数で受け取ってください: {{specifier}}',
       externalPackage: '{{specifier}} は shared と entities の api segment だけが使います。',
       writeAccess:
         '{{from}} は書き込みできる型を使えません。features の command を通してください: {{name}}',
@@ -292,8 +294,9 @@ module.exports = {
         return
       }
       if (to.layer === 'widgets') {
-        // 端末のホーム画面のウィジェットは見た目なので、slice の ui segment から表示を更新する
-        if (!(SLICED.includes(from.layer) && from.segment === 'ui')) {
+        // 端末のホーム画面のウィジェットは、アプリ全体の仕組み(_app/screen-widget)か、
+        // slice の ui segment から表示を更新する
+        if (from.layer !== '_app' && !(SLICED.includes(from.layer) && from.segment === 'ui')) {
           report('layer', { to: to.layer })
         }
         return

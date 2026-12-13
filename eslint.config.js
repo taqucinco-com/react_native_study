@@ -11,10 +11,14 @@ const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 const LAYERED = '{src,modules,widgets,stories,.storybook}'
 
 /**
- * 純粋に保つコード。entities の model(業務ルール)と、features の command(`<名前>Command.ts`)。
+ * 純粋に保つコード。entities の model(業務ルール)と、command(`<名前>Command.ts`。features の model と _app)。
  * features の model のほかのファイル(mutation、受け口)は、React と TanStack Query を使う
  */
-const PURE = [`src/entities/*/model/**/*.${SOURCE}`, `src/features/*/model/**/*Command.{ts,tsx}`]
+const PURE = [
+  `src/entities/*/model/**/*.${SOURCE}`,
+  `src/features/*/model/**/*Command.{ts,tsx}`,
+  `src/_app/**/*Command.{ts,tsx}`,
+]
 
 /** 指定したフォルダで、グローバル経由の依存を禁止する */
 const restrictGlobals = (files, names, message) => ({

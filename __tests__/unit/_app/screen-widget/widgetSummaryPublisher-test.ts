@@ -1,7 +1,7 @@
 import {
   createLazySnapshotTarget,
   createWidgetSummaryPublisher,
-} from '@/features/sync-widget/ui/widgetSummaryPublisher'
+} from '@/_app/screen-widget/widgetSummaryPublisher'
 
 describe('ウィジェットへの通知の実装', () => {
   afterEach(() => {

@@ -1,6 +1,6 @@
 import type { PokeBallSummaryPublisher } from '@/entities/pokeball'
 
-import type { MyWidgetProps } from '../../../../widgets/MyWidgetProps'
+import type { MyWidgetProps } from '../../../widgets/MyWidgetProps'
 
 /** ウィジェットのうち、ここで使う操作だけ。テストでは偽物を渡す */
 export type SnapshotTarget = {

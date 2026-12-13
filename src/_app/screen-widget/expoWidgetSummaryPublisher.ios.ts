@@ -6,6 +6,6 @@ import { createLazySnapshotTarget, createWidgetSummaryPublisher } from './widget
 export const expoWidgetSummaryPublisher = createWidgetSummaryPublisher(
   createLazySnapshotTarget({
     isAvailable: () => requireOptionalNativeModule('ExpoWidgets') !== null,
-    load: async () => (await import('../../../../widgets/MyWidget.ios')).default,
+    load: async () => (await import('../../../widgets/MyWidget.ios')).default,
   }),
 )

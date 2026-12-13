@@ -1,4 +1,4 @@
-import { createSyncPokeBallWidgetCommand } from '@/features/sync-widget/model/syncPokeBallWidgetCommand'
+import { createSyncPokeBallWidgetCommand } from '@/_app/screen-widget/syncPokeBallWidgetCommand'
 
 import {
   createFakeSummaryPublisher,

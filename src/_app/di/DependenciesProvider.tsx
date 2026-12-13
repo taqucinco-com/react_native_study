@@ -4,7 +4,7 @@ import { PokeBallReaderProvider } from '@/entities/pokeball'
 import { PokemonRepositoryProvider } from '@/entities/pokemon'
 import { PokeBallCommandProvider } from '@/features/pokeball'
 import { RegisterUserProvider } from '@/features/register-user'
-import { SyncPokeBallWidgetProvider } from '@/features/sync-widget'
+import { SyncPokeBallWidgetProvider } from '@/_app/screen-widget'
 import { BatteryReaderProvider } from '@/shared/device'
 
 import type { Container } from './types'

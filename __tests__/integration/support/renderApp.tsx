@@ -5,7 +5,7 @@ import { renderRouter } from 'expo-router/testing-library'
 import { DependenciesProvider } from '@/_app/di/DependenciesProvider'
 import type { Container } from '@/_app/di/types'
 import { createPokeBallCommand } from '@/features/pokeball'
-import { createSyncPokeBallWidgetCommand } from '@/features/sync-widget'
+import { createSyncPokeBallWidgetCommand } from '@/_app/screen-widget'
 import { SnackbarProvider } from '@/shared/ui'
 
 import {

@@ -119,6 +119,9 @@ const REJECTED = [
   ['src/entities/pokemon/infrastructure/probe.ts', 'export const value = 1'],
   ['src/shared/infrastructure/index.ts', 'export const value = 1'],
   ['src/app/probe.tsx', load('@/entities/pokeball/infrastructure')],
+  // command は、_app に置いても純粋に保つ
+  ['src/_app/screen-widget/probeCommand.ts', 'export const now = () => Date.now()'],
+  ['src/_app/screen-widget/probeCommand.ts', load('@tanstack/react-query')],
   // features は動詞の層なので api segment を持たない(backend とのやり取りは entities の api)
   ['src/features/pokeball/api/probe.ts', 'export const value = 1'],
   ['src/app/probe.tsx', load('@/features/pokeball/api/pokeBallMutations')],
@@ -292,6 +295,9 @@ const ACCEPTED = [
   ['src/shared/ui/probe.ts', load('zod')],
   ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
   ['src/_app/probe.tsx', load('expo-splash-screen')],
+  // ウィジェットの表示は、アプリ全体の仕組み(_app)からも更新できる
+  ['src/_app/screen-widget/probe.ts', load('../../../widgets/MyWidget')],
+  ['src/_app/screen-widget/probe.ts', load('expo')],
   // features の model のうち command 以外(mutation、受け口)は、React と TanStack Query を使える
   ['src/features/pokeball/model/probe.ts', load('@tanstack/react-query')],
   ['src/features/pokeball/model/probe.ts', "export const log = () => console.error('x')"],

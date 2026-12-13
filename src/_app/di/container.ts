@@ -5,13 +5,13 @@ import {
 } from '@/entities/pokeball/infrastructure'
 import { createPokemonRepository } from '@/entities/pokemon/infrastructure'
 import { createPokeBallUseCase } from '@/features/pokeball'
+import { createRegisterUserUseCase } from '@/features/register-user'
 import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget'
 import { consoleAnalytics } from '@/shared/analytics/infrastructure'
 import { createFetchHttpClient } from '@/shared/api/infrastructure'
 import { kvUserIdStore } from '@/shared/auth/infrastructure'
 import { nativeBatteryReader } from '@/shared/device/infrastructure'
 import { expoUuidGenerator } from '@/shared/uuid/infrastructure'
-import { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'
 
 import type { Container } from './types'
 

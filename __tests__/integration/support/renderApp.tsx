@@ -4,9 +4,9 @@ import { renderRouter } from 'expo-router/testing-library'
 
 import { DependenciesProvider } from '@/_app/di/DependenciesProvider'
 import type { Container } from '@/_app/di/types'
-import { createPokeBallUseCase } from '@/features/pokeball/model/pokeBallUseCase'
-import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget/model/syncPokeBallWidgetUseCase'
-import { SnackbarProvider } from '@/shared/ui/snackbarStore'
+import { createPokeBallUseCase } from '@/features/pokeball'
+import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget'
+import { SnackbarProvider } from '@/shared/ui'
 
 import {
   createFakeAnalytics,

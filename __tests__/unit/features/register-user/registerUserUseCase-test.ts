@@ -1,6 +1,6 @@
-import { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'
+import { createRegisterUserUseCase } from '@/features/register-user/model/registerUserUseCase'
 
-import { createFakeAnalytics } from '../support/fakes'
+import { createFakeAnalytics } from '../../support/fakes'
 
 const setup = (saved: string | null = null) => {
   let value = saved

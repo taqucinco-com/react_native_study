@@ -1,9 +1,10 @@
-import type { PokeBallSummary } from '@/entities/pokeball/model/pokeBall'
-import type { PokeBallRepository } from '@/entities/pokeball/model/pokeBallRepository'
-import type { PokeBallSummaryPublisher } from '@/entities/pokeball/model/pokeBallSummaryPublisher'
-import type { PokemonResource } from '@/entities/pokemon/model/pokemon'
-import type { PokemonRepository } from '@/entities/pokemon/model/pokemonRepository'
-import type { Analytics } from '@/shared/analytics/analytics'
+import type {
+  PokeBallRepository,
+  PokeBallSummary,
+  PokeBallSummaryPublisher,
+} from '@/entities/pokeball'
+import type { PokemonRepository, PokemonResource } from '@/entities/pokemon'
+import type { Analytics } from '@/shared/analytics'
 
 export const pokemon = (id: number): PokemonResource => ({
   name: `pokemon-${id}`,

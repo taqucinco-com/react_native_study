@@ -1,4 +1,4 @@
-import type { PokeBallSummaryPublisher } from '../model/pokeBallSummaryPublisher'
+import type { PokeBallSummaryPublisher } from '@/entities/pokeball'
 
 /**
  * web にはこのウィジェットがないので、何もしない。

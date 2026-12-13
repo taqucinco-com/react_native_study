@@ -1,7 +1,7 @@
 import {
   createLazySnapshotTarget,
   createWidgetSummaryPublisher,
-} from '@/entities/pokeball/ui/widgetSummaryPublisher'
+} from '@/features/sync-widget/ui/widgetSummaryPublisher'
 
 describe('ウィジェットへの通知の実装', () => {
   afterEach(() => {

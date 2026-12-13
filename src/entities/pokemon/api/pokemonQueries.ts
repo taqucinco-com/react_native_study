@@ -9,10 +9,11 @@ import {
 } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { pokemonIdFromUrl } from '@/shared/api'
 import { useSnackbar } from '@/shared/ui'
 
 import { usePokemonRepository } from './pokemonRepositoryContext'
-import { extractPokemonId, type PokemonDetail, type PokemonResource } from '../model/pokemon'
+import type { PokemonDetail, PokemonResource } from '../model/pokemon'
 import type { PokemonRepository } from '../model/pokemonRepository'
 
 export const PAGE_SIZE = 50
@@ -89,7 +90,7 @@ function combineDetails(results: UseQueryResult<PokemonDetail>[]) {
 
 export function usePokemonDetails(resources: PokemonResource[]) {
   const repository = usePokemonRepository()
-  const ids = resources.map(extractPokemonId).filter((id) => id !== null)
+  const ids = resources.map(({ url }) => pokemonIdFromUrl(url)).filter((id) => id !== null)
 
   return useQueries({
     queries: ids.map((id) => pokemonDetailOptions(repository, id)),

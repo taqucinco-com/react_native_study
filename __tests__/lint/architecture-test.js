@@ -66,10 +66,13 @@ const REJECTED = [
   ['src/features/pokeball/model/probe.ts', load('@/entities/pokemon/@x/pokeball')],
   ['src/app/probe.tsx', load('@/entities/pokemon/@x/pokeball')],
   // @x に書けるのは、同じ slice の model の型の再公開だけ
-  ['src/entities/pokemon/@x/pokeball.ts', "export { extractPokemonId } from '../model/pokemon'"],
   [
     'src/entities/pokemon/@x/pokeball.ts',
-    "export { extractPokemonId, type PokemonResource } from '../model/pokemon'",
+    "export { pokemonResourceSchema } from '../model/pokemon'",
+  ],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export { pokemonResourceSchema, type PokemonResource } from '../model/pokemon'",
   ],
   ['src/entities/pokemon/@x/pokeball.ts', "export * from '../model/pokemon'"],
   ['src/entities/pokemon/@x/pokeball.ts', "export type * from '../model/pokemon'"],

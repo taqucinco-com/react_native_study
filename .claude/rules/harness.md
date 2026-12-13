@@ -84,7 +84,7 @@ paths:
 
 テストを足す候補(効果と手間から、この順)。
 
-1. `src/entities/pokemon/model/pokemon.ts` の `extractPokemonId`(正しい URL と不正な URL)
+1. `src/shared/api/endpoints/pokemon.ts` の `pokemonIdFromUrl`(正しい URL と不正な URL)
 2. 解放の mutation(`useReleasePokemonMutation`)の通知、読み直し、失敗
 3. ホーム画面の結合テスト(一覧、捕獲、次ページ、オフライン)
 4. `fetchHttpClient` の HTTP エラー応答

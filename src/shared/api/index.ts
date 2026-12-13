@@ -1,5 +1,6 @@
 export {
   createPokemonEndpoints,
+  pokemonIdFromUrl,
   type PokemonPageDto,
   type PokemonDetailDto,
   type PokemonEndpoints,

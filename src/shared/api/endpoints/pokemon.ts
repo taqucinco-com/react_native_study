@@ -44,6 +44,17 @@ export type PokemonEndpoints = {
   getDetail(id: number, signal?: AbortSignal): Promise<PokemonDetailDto>
 }
 
+const POKEMON_URL = /^https:\/\/(?:[a-zA-Z0-9-]+\.)?pokeapi\.co\/api\/v\d+\/pokemon\/(\d+)/
+
+/**
+ * PokeAPI のポケモンの URL から ID を読み取る。"https://pokeapi.co/api/v2/pokemon/33/" の末尾の数字が ID。
+ * URL の形は PokeAPI の決まりなので、entity ではなくここに置く。形が違えば null。
+ */
+export function pokemonIdFromUrl(url: string): number | null {
+  const matched = POKEMON_URL.exec(url)
+  return matched ? Number(matched[1]) : null
+}
+
 export function createPokemonEndpoints(http: HttpClient): PokemonEndpoints {
   const wrap = async <T>(request: () => Promise<T>) => {
     try {

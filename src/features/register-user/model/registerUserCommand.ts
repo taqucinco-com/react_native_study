@@ -1,5 +1,5 @@
 import type { Analytics } from '@/shared/analytics'
-import type { UserIdStore } from '@/shared/auth'
+import type { UserIdStore } from '@/entities/user'
 import type { UuidGenerator } from '@/shared/uuid'
 
 export type Registration = {

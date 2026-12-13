@@ -6,7 +6,7 @@
 
 - 依存の向きの違反。`eslint.config.js` や `eslint-rules/` のルールを緩める、許可の一覧を広げる、`__tests__/lint/` の確認を消す変更も含む。
 - 同じデータを TanStack Query と Zustand(または `useState`)の両方に持たせる変更。`query.data` を store へコピーする `useEffect`。
-- command を features の usecase を通さずに書く変更(画面や mutation から Repository の書き込みを直接呼ぶ)。
+- 書き込みを features の command を通さずに書く変更(画面や mutation から Repository の書き込みを直接呼ぶ)。
 - 書き込み後に関係する query を invalidate していない mutation。
 - `src/app/` に画面と `_layout.tsx` 以外のファイルを置く変更。
 - SQL の文字列連結、認証情報や `credentials.json` のコミット。
@@ -16,7 +16,7 @@
 
 - 1つの依存を足すのに Container 全体を返すフックを作る、Context に既定値を置くなど、DI の範囲を広げる変更。
 - オフライン(`fetchStatus === 'paused'`)、エラー、空の状態の扱い漏れ。
-- 業務ルールや usecase を変えたのにテストがない。成功する経路しかテストしていない。
+- 業務ルールや command を変えたのにテストがない。成功する経路しかテストしていない。
 - テストできる処理を `jest.collectCoverageFrom` の計測対象から外す変更。
 - 差し替える予定のない処理に interface を作るなど、必要以上の抽象化。
 

@@ -4,7 +4,7 @@ import { PokeBallFullError, pokeBallKey } from '@/entities/pokeball'
 import type { PokemonResource } from '@/entities/pokemon'
 import { useSnackbar } from '@/shared/ui'
 
-import { usePokeBallUseCase } from './pokeBallUseCaseContext'
+import { usePokeBallCommand } from './pokeBallCommandContext'
 
 function usePokeBallErrorHandler() {
   const show = useSnackbar((state) => state.show)
@@ -15,7 +15,7 @@ function usePokeBallErrorHandler() {
 }
 
 export function useTogglePokeBallMutation() {
-  const pokeBall = usePokeBallUseCase()
+  const pokeBall = usePokeBallCommand()
   const queryClient = useQueryClient()
   const show = useSnackbar((state) => state.show)
   const handleError = usePokeBallErrorHandler()
@@ -33,7 +33,7 @@ export function useTogglePokeBallMutation() {
 }
 
 export function useReleasePokemonMutation() {
-  const pokeBall = usePokeBallUseCase()
+  const pokeBall = usePokeBallCommand()
   const queryClient = useQueryClient()
   const show = useSnackbar((state) => state.show)
   const handleError = usePokeBallErrorHandler()

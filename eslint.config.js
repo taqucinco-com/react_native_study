@@ -10,8 +10,11 @@ const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 /** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の describe */
 const LAYERED = '{src,modules,widgets,stories,.storybook}'
 
-/** 業務ルールと手順(slice の model の segment)。実行環境に依存しない */
-const MODEL = `src/{entities,features}/*/model/**/*.${SOURCE}`
+/**
+ * 純粋に保つコード。entities の model(業務ルール)と、features の command(`<名前>Command.ts`)。
+ * features の model のほかのファイル(mutation、受け口)は、React と TanStack Query を使う
+ */
+const PURE = [`src/entities/*/model/**/*.${SOURCE}`, `src/features/*/model/**/*Command.{ts,tsx}`]
 
 /** 指定したフォルダで、グローバル経由の依存を禁止する */
 const restrictGlobals = (files, names, message) => ({
@@ -73,14 +76,14 @@ module.exports = defineConfig([
     // 依存の向き: _app → app(pages)→ features → entities → shared
     rules: { 'local/architecture': 'error' },
   },
-  // model は業務ルールと手順だけを持つ純粋なコード。通信や時刻などの実行環境には、引数で受け取った依存を通して触れる
+  // 業務ルールと command は純粋なコード。通信や時刻などの実行環境には、引数で受け取った依存を通して触れる
   restrictGlobals(
-    [MODEL],
+    PURE,
     [...NETWORK, 'console', 'crypto', 'Date', 'setTimeout', 'setInterval'],
     '実行環境に依存する処理は、引数で受け取る(DI)。',
   ),
   {
-    files: [MODEL],
+    files: PURE,
     rules: {
       'no-restricted-properties': [
         'error',

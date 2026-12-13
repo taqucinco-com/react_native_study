@@ -1,6 +1,9 @@
-export { SyncPokeBallWidgetProvider, useSyncPokeBallWidget } from './api/syncPokeBallWidgetContext'
 export {
-  createSyncPokeBallWidgetUseCase,
+  SyncPokeBallWidgetProvider,
+  useSyncPokeBallWidget,
+} from './model/syncPokeBallWidgetContext'
+export {
+  createSyncPokeBallWidgetCommand,
   type SyncPokeBallWidget,
-} from './model/syncPokeBallWidgetUseCase'
+} from './model/syncPokeBallWidgetCommand'
 export { expoWidgetSummaryPublisher } from './ui/expoWidgetSummaryPublisher'

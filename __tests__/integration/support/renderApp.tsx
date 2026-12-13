@@ -4,8 +4,8 @@ import { renderRouter } from 'expo-router/testing-library'
 
 import { DependenciesProvider } from '@/_app/di/DependenciesProvider'
 import type { Container } from '@/_app/di/types'
-import { createPokeBallUseCase } from '@/features/pokeball'
-import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget'
+import { createPokeBallCommand } from '@/features/pokeball'
+import { createSyncPokeBallWidgetCommand } from '@/features/sync-widget'
 import { SnackbarProvider } from '@/shared/ui'
 
 import {
@@ -15,7 +15,7 @@ import {
   fakePokemonRepository,
 } from '../../unit/support/fakes'
 
-/** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、usecase は本物を組み立てる */
+/** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、command は本物を組み立てる */
 function createFakeContainer(): Container {
   const repository = createInMemoryPokeBallRepository()
   const summaryPublisher = createFakeSummaryPublisher()
@@ -23,8 +23,8 @@ function createFakeContainer(): Container {
     pokemonRepository: fakePokemonRepository,
     pokeBallReader: repository,
     batteryReader: { getLevel: async () => null },
-    pokeBall: createPokeBallUseCase(repository, createFakeAnalytics(), summaryPublisher),
-    syncPokeBallWidget: createSyncPokeBallWidgetUseCase(repository, summaryPublisher),
+    pokeBall: createPokeBallCommand(repository, createFakeAnalytics(), summaryPublisher),
+    syncPokeBallWidget: createSyncPokeBallWidgetCommand(repository, summaryPublisher),
     registerUser: async () => ({ status: 'alreadyRegistered', userId: 'test-user' }),
   }
 }

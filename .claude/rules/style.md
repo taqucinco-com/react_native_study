@@ -22,7 +22,7 @@ paths:
 - TypeScript の `strict` を前提にする。`any` と型アサーション(`as`)で型エラーを黙らせない。
 - コメントと UI の文言は日本語。コメントには「なぜそうするか」を書き、コードを読めば分かることは書かない。
 - import の並びは「外部パッケージ」「`@/` のパス(パス順)」「相対パス」の3グループに分け、間を空行で区切る。層をまたぐ import は `@/` を使う。`src/` の外は `@/assets/`、`@/modules/` の別名を使い、`../../../modules/...` のような相対パスにしない。別名を足すときは、`tsconfig.json` の `paths`、`package.json` の `jest.moduleNameMapper`、`.storybook/main.ts` の alias、`eslint-rules/architecture.js` の `resolveLocal` をそろえる。
-- ファクトリー関数は `createXxx`、usecase は `createXxxUseCase` と `type Xxx`(操作をまとめた型は `type XxxUseCase`)、外部とやり取りする実装は技術名を前に付ける(`createSqlitePokeBallRepository`、`kvUserIdStore`)。
+- ファクトリー関数は `createXxx`、command は `createXxxCommand` と `type Xxx`(操作をまとめた型は `type XxxCommand`)。ファイル名は `<名前>Command.ts`、外部とやり取りする実装は技術名を前に付ける(`createSqlitePokeBallRepository`、`kvUserIdStore`)。
 - slice の中は相対パスで import する。slice(shared は segment)の外からは `@/<層>/<slice>` の公開 API を使い、内部のファイルを直接指定しない。公開 API には、外から使うものと、その引数や戻り値の型だけを export する。
 
 ## React

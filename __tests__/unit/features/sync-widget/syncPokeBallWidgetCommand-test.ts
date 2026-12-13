@@ -1,4 +1,4 @@
-import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget/model/syncPokeBallWidgetUseCase'
+import { createSyncPokeBallWidgetCommand } from '@/features/sync-widget/model/syncPokeBallWidgetCommand'
 
 import {
   createFakeSummaryPublisher,
@@ -9,7 +9,7 @@ import {
 const setup = (ids: number[] = []) => {
   const repository = createInMemoryPokeBallRepository(ids.map(pokemon))
   const summaryPublisher = createFakeSummaryPublisher()
-  const sync = createSyncPokeBallWidgetUseCase(repository, summaryPublisher)
+  const sync = createSyncPokeBallWidgetCommand(repository, summaryPublisher)
   return { summaryPublisher, sync }
 }
 

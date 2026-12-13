@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { PokeBallReaderProvider } from '@/entities/pokeball'
 import { PokemonRepositoryProvider } from '@/entities/pokemon'
-import { PokeBallUseCaseProvider } from '@/features/pokeball'
+import { PokeBallCommandProvider } from '@/features/pokeball'
 import { RegisterUserProvider } from '@/features/register-user'
 import { SyncPokeBallWidgetProvider } from '@/features/sync-widget'
 import { BatteryReaderProvider } from '@/shared/device'
@@ -20,7 +20,7 @@ export function DependenciesProvider({
   return (
     <PokemonRepositoryProvider value={container.pokemonRepository}>
       <PokeBallReaderProvider value={container.pokeBallReader}>
-        <PokeBallUseCaseProvider value={container.pokeBall}>
+        <PokeBallCommandProvider value={container.pokeBall}>
           <SyncPokeBallWidgetProvider value={container.syncPokeBallWidget}>
             <RegisterUserProvider value={container.registerUser}>
               <BatteryReaderProvider value={container.batteryReader}>
@@ -28,7 +28,7 @@ export function DependenciesProvider({
               </BatteryReaderProvider>
             </RegisterUserProvider>
           </SyncPokeBallWidgetProvider>
-        </PokeBallUseCaseProvider>
+        </PokeBallCommandProvider>
       </PokeBallReaderProvider>
     </PokemonRepositoryProvider>
   )

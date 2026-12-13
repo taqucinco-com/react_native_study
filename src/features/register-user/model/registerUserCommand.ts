@@ -10,7 +10,7 @@ export type Registration = {
 /** 初回起動なら UUID を生成して保存し、Analytics に設定する */
 export type RegisterUser = () => Promise<Registration>
 
-export function createRegisterUserUseCase(
+export function createRegisterUserCommand(
   store: UserIdStore,
   uuid: UuidGenerator,
   analytics: Analytics,

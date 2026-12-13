@@ -27,8 +27,8 @@ paths:
 
 | 対象 | 方法 |
 |---|---|
-| entities と features の `model/`(業務ルールと usecase) | 偽物(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
-| 保存や通信の実装(slice の `api/` と shared) | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
+| entities の `model/`(業務ルール)と features の command | 偽物(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
+| 保存や通信の実装(entities の `api/` と shared) | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
 | query と mutation のフック | `renderHook` に、使う依存の Provider だけを包んだ wrapper を渡す |
 | 画面の操作と遷移 | 結合テスト(下の節) |
 | 画面の見た目(レイアウトの差分) | VRT(下の節) |
@@ -49,7 +49,7 @@ paths:
 - 業務ルール(上限、重複、冪等性)は境界値を含めて書く。
 - 並行実行で壊れる処理(上限チェック、登録)は、同時に呼ぶテストを書く。
 - 失敗時に「何が残り、何が通知されるか」を書く。成功する経路だけで終わらせない。
-- 新しい usecase と query の振る舞いを追加したら、テストも追加する。
+- 新しい command と query の振る舞いを追加したら、テストも追加する。
 - 単体テストは `__tests__/unit/<層>/<slice>/`(shared は `__tests__/unit/shared/<segment>/`)に置く。テストは slice の内部のファイルを直接 import してよい。偽物と fixture(`support/`)と結合テストの補助は、画面側と同じく公開 API から import する(story からも使うため)。
 
 ## カバレッジ
@@ -61,7 +61,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 ```
 
 - 計測対象は `package.json` の `jest.collectCoverageFrom`。外すのは、実装を組み立てるファイル、端末の機能に直接依存する画面側のファイル、web 専用のファイル(`*.web.ts(x)`)だけ。数値を上げるために外さない。web 専用のファイルは、ローカルの開発用で本番のアプリでは使わないので外す(判断は人が行った)。
-- 保存や通信の実装(slice の `api/` と shared)は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
+- 保存や通信の実装(entities の `api/` と shared)は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
 - 型定義(`.d.ts`)、`__tests__/`、`__mocks__/`、テストの名前のファイルは、`src/` に置かれても外す。生成ファイルは `src/**/generated/` に置く。この場所は、カバレッジと書式(Prettier)の対象外で、アーキテクチャのルールは適用する。
 - 外すファイルは E2E か端末で確かめる。テストできる処理は、そのファイルに混ぜない。
 - 比較は `scripts/coverage.js` が行う。合計の行、分岐、関数のどれかが 2 ポイント以上下がると警告する(失敗にはしない)。Istanbul の「文」は、行とほぼ同じ指標なので数えない。base も作業ツリーの計測対象の設定で測る。
@@ -77,7 +77,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 `expo-router/testing-library` で `src/app/` のルートを Jest 上に描画して操作する。E2E は時間がかかるので、端末がなくても確かめられる操作はここに書く。
 
 - `__tests__/integration/support/renderApp.tsx` の `renderApp(<URL>)` で描画する。依存を組み立てるルートの `_layout` だけを差し替えるので、そのファイルの変更はテストされない。
-- API、SQLite、Analytics など外部に依存するものは、すべて偽物にする。usecase は本物を組み立てる。依存を足したら `renderApp.tsx` の偽の Container にも足す。
+- API、SQLite、Analytics など外部に依存するものは、すべて偽物にする。command は本物を組み立てる。依存を足したら `renderApp.tsx` の偽の Container にも足す。
 - タブはネイティブの UI なので、タップせず、目的のタブの URL から始める。タブの操作は E2E で確かめる。
 - すべてのタブが描画されるので、開かないタブの依存も必要になる。
 - 操作は `userEvent.setup({ advanceTimers: jest.advanceTimersByTime })` で行う(`renderRouter` は偽のタイマーを使う)。

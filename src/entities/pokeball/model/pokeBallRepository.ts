@@ -5,7 +5,7 @@ export interface PokeBallReader {
   getAll(): Promise<PokemonResource[]>
 }
 
-/** 書き込み(command)を行う usecase が使う型 */
+/** 書き込みを行う features の command が使う型 */
 export interface PokeBallRepository extends PokeBallReader {
   insert(pokemon: PokemonResource): Promise<void>
   delete(name: string): Promise<void>

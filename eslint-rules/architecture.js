@@ -17,7 +17,8 @@ const SLICED = ['entities', 'features']
 
 /**
  * slice の中の segment と、同じ slice の中で import してよい segment。
- * model は業務ルールと手順だけを持つ純粋なコード。api は backend や端末とのやり取り(query、mutation、
+ * entities の model は業務ルールを持つ純粋なコード。features の model は、操作(command)と、それを
+ * 画面から使うためのフック(mutation、受け口)。api は backend や端末とのやり取り(query、
  * 保存や通信の実装、DTO の変換)。
  */
 const SEGMENTS = {
@@ -35,6 +36,15 @@ const SEGMENTS = {
  */
 const CROSS_IMPORT_LAYERS = ['entities']
 
+/**
+ * api segment を置ける層。features は「何をするか(動詞)」の層なので、backend とのやり取りは持たず、
+ * 対象(名詞)である entities の api を使う。
+ */
+const API_SEGMENT_LAYERS = ['entities']
+
+/** features の model のうち、純粋に保つ command のファイル(`<名前>Command.ts`) */
+const COMMAND_FILE = /Command\.tsx?$/
+
 /** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
 const EXTERNAL_IO_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 
@@ -43,7 +53,7 @@ const PACKAGE_EXCEPTIONS = [
   { where: (u) => u.layer === 'entities' && u.segment === 'model', packages: ['zod'] },
 ]
 
-/** 書き込みができる型(公開 API と名前)。使えるのは features(usecase)と _app(組み立て)だけ */
+/** 書き込みができる型(公開 API と名前)。使えるのは features(command)と _app(組み立て)だけ */
 const WRITE_ACCESS = { 'src/entities/pokeball': ['PokeBallRepository'] }
 const WRITE_ACCESS_USERS = ['features', '_app']
 
@@ -84,6 +94,7 @@ function describe(file) {
       if (third === undefined) return { layer: first, unit, slice: second, entry: 'public' }
       if (!Object.hasOwn(SEGMENTS, third)) return null
       if (third === '@x' && !CROSS_IMPORT_LAYERS.includes(first)) return null
+      if (third === 'api' && !API_SEGMENT_LAYERS.includes(first)) return null
       return {
         layer: first,
         unit,
@@ -132,10 +143,14 @@ const importedNames = (node) => {
 }
 
 /** 外部ライブラリの扱い。'none' は使えない、'ui' は EXTERNAL_IO_PACKAGES 以外、'any' はすべて */
-function packagePolicy(from) {
+function packagePolicy(from, file) {
   if (from.layer === '_app' || from.layer === 'shared') return 'any'
   if (SLICED.includes(from.layer) && from.segment === 'api') return 'any'
-  if (SLICED.includes(from.layer) && from.segment === 'model') return 'none'
+  // 純粋に保つのは、entities の model(業務ルール)と features の command
+  if (from.layer === 'entities' && from.segment === 'model') return 'none'
+  if (from.layer === 'features' && from.segment === 'model' && COMMAND_FILE.test(file)) {
+    return 'none'
+  }
   return 'ui'
 }
 
@@ -165,10 +180,10 @@ module.exports = {
       segment: '{{segment}} は、同じ slice の {{target}} に依存できません: {{specifier}}',
       typeOnly: '{{from}} は {{to}} の型だけを import できます(import type): {{specifier}}',
       package:
-        'model は外部ライブラリを使えません。外部とのやり取りは api segment か shared に置き、引数で受け取ってください: {{specifier}}',
-      externalPackage: '{{specifier}} は shared と slice の api segment だけが使います。',
+        'entities の model と features の command は外部ライブラリを使えません。外部とのやり取りは entities の api segment か shared に置き、引数で受け取ってください: {{specifier}}',
+      externalPackage: '{{specifier}} は shared と entities の api segment だけが使います。',
       writeAccess:
-        '{{from}} は書き込みできる型を使えません。features の usecase を通してください: {{name}}',
+        '{{from}} は書き込みできる型を使えません。features の command を通してください: {{name}}',
       except: '{{from}} は {{specifier}} を使えません。',
       dynamic: '依存を検査できないので、import と require の指定は文字列で直接書いてください。',
     },
@@ -186,7 +201,7 @@ module.exports = {
     const fromRank = file === ROOT_LAYOUT ? RANK._app : RANK[from.layer]
 
     function checkPackage(specifier, report) {
-      const policy = packagePolicy(from)
+      const policy = packagePolicy(from, file)
       if (policy === 'any' || allowedPackage(from, specifier)) return
       if (policy === 'none') return report('package')
       if (EXTERNAL_IO_PACKAGES.some((n) => specifier === n || specifier.startsWith(`${n}/`))) {

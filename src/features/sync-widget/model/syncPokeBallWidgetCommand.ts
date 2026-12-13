@@ -6,7 +6,7 @@ import { summarize, type PokeBallReader, type PokeBallSummaryPublisher } from '@
  */
 export type SyncPokeBallWidget = () => Promise<void>
 
-export function createSyncPokeBallWidgetUseCase(
+export function createSyncPokeBallWidgetCommand(
   reader: PokeBallReader,
   publisher: PokeBallSummaryPublisher,
 ): SyncPokeBallWidget {

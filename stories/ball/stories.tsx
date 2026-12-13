@@ -16,7 +16,7 @@ import {
   type PokemonResource,
   type PokemonRepository,
 } from '@/entities/pokemon'
-import { PokeBallUseCaseProvider, createPokeBallUseCase } from '@/features/pokeball'
+import { PokeBallCommandProvider, createPokeBallCommand } from '@/features/pokeball'
 import type { Analytics } from '@/shared/analytics'
 import { SnackbarProvider } from '@/shared/ui'
 
@@ -48,7 +48,7 @@ const noopSummaryPublisher: PokeBallSummaryPublisher = { publish: async () => {}
 function BallStory({ captured }: { captured: PokemonDetail[] }) {
   const [repository] = useState(() => createInMemoryPokeBallRepository(captured.map(toResource)))
   const [pokeBall] = useState(() =>
-    createPokeBallUseCase(repository, noopAnalytics, noopSummaryPublisher),
+    createPokeBallCommand(repository, noopAnalytics, noopSummaryPublisher),
   )
   const [queryClient] = useState(() => {
     const client = new QueryClient()
@@ -65,9 +65,9 @@ function BallStory({ captured }: { captured: PokemonDetail[] }) {
       <SnackbarProvider>
         <PokemonRepositoryProvider value={pokemonRepository}>
           <PokeBallReaderProvider value={repository}>
-            <PokeBallUseCaseProvider value={pokeBall}>
+            <PokeBallCommandProvider value={pokeBall}>
               <BallScreen />
-            </PokeBallUseCaseProvider>
+            </PokeBallCommandProvider>
           </PokeBallReaderProvider>
         </PokemonRepositoryProvider>
       </SnackbarProvider>

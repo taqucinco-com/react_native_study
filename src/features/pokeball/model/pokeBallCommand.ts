@@ -16,18 +16,18 @@ export type ToggleResult = 'captured' | 'released'
  * モンスターボールへの書き込み。捕獲と解放は同じ待ち行列で1つずつ実行する
  * (「捕獲数を確認してから保存する」間に、ほかの書き込みを挟まないため)。
  */
-export type PokeBallUseCase = {
+export type PokeBallCommand = {
   /** 捕獲していなければ捕獲し、捕獲済みなら解放する */
   toggle(pokemon: PokemonResource): Promise<ToggleResult>
   /** 解放する。すでにいない場合は何もせず false を返す(連打しても再捕獲されない) */
   release(name: string): Promise<boolean>
 }
 
-export function createPokeBallUseCase(
+export function createPokeBallCommand(
   repository: PokeBallRepository,
   analytics: Analytics,
   summaryPublisher: PokeBallSummaryPublisher,
-): PokeBallUseCase {
+): PokeBallCommand {
   let queue: Promise<unknown> = Promise.resolve()
 
   // 保存した結果を読み直して知らせる。計算した値ではなく、正である保存データを元にする

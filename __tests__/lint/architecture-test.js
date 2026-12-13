@@ -94,7 +94,7 @@ const REJECTED = [
   // @x を置けるのは entities だけ。features どうしは @x でもつながない
   [
     'src/features/register-user/@x/pokeball.ts',
-    "export type { RegisterUser } from '../model/registerUserUseCase'",
+    "export type { RegisterUser } from '../model/registerUserCommand'",
   ],
   [
     'src/features/pokeball/model/probe.ts',
@@ -119,6 +119,9 @@ const REJECTED = [
   ['src/entities/pokemon/infrastructure/probe.ts', 'export const value = 1'],
   ['src/shared/infrastructure/index.ts', 'export const value = 1'],
   ['src/app/probe.tsx', load('@/entities/pokeball/infrastructure')],
+  // features は動詞の層なので api segment を持たない(backend とのやり取りは entities の api)
+  ['src/features/pokeball/api/probe.ts', 'export const value = 1'],
+  ['src/app/probe.tsx', load('@/features/pokeball/api/pokeBallMutations')],
   // 層や segment に当てはまらないファイル
   ['src/utils/probe.ts', 'export const value = 1'],
   ['src/shared/api/infrastructure/probe.ts', 'export const value = 1'],
@@ -154,7 +157,7 @@ const REJECTED = [
   ['src/entities/pokemon/model/probe.ts', load('react')],
   ['src/entities/pokemon/model/probe.ts', load('lodash')],
   ['src/features/pokeball/model/probe.ts', load('zod')],
-  ['src/features/pokeball/model/probe.ts', load('@tanstack/react-query')],
+  ['src/features/pokeball/model/probeCommand.ts', load('@tanstack/react-query')],
   ['src/app/probe.tsx', load('expo-sqlite')],
   ['src/app/probe.tsx', load('expo-sqlite/kv-store')],
   ['src/entities/pokeball/ui/probe.tsx', load('expo-sqlite')],
@@ -165,9 +168,12 @@ const REJECTED = [
   ['src/shared/ui/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
   // グローバル経由の依存
   ['src/entities/pokeball/model/probe.ts', 'export const now = () => new Date()'],
-  ['src/features/pokeball/model/probe.ts', 'export const random = () => Math.random()'],
-  ['src/features/pokeball/model/probe.ts', "export const log = () => console.log('x')"],
-  ['src/features/pokeball/model/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/features/pokeball/model/probeCommand.ts', 'export const random = () => Math.random()'],
+  ['src/features/pokeball/model/probeCommand.ts', "export const log = () => console.log('x')"],
+  [
+    'src/features/pokeball/model/probeCommand.ts',
+    "export const f = () => fetch('https://example.com')",
+  ],
   // src の外の層: ウィジェット
   ['widgets/probe.tsx', load('@/entities/pokeball/api/database')],
   ['widgets/probe.tsx', load('@/_app/di/container')],
@@ -237,7 +243,7 @@ const ACCEPTED = [
   ['src/app/probe.tsx', load('@/features/pokeball')],
   ['src/app/probe.tsx', load('@/entities/pokemon')],
   ['src/app/probe.tsx', load('@/shared/ui')],
-  ['src/features/pokeball/api/probe.ts', load('@/entities/pokeball')],
+  ['src/features/pokeball/model/probe.ts', load('@/entities/pokeball')],
   ['src/features/pokeball/model/probe.ts', "import type { Analytics } from '@/shared/analytics'"],
   ['src/entities/pokemon/api/probe.ts', load('@/shared/ui')],
   ['src/shared/ui/probe.ts', load('@/shared/config')],
@@ -270,7 +276,7 @@ const ACCEPTED = [
   ['src/_app/di/probe.ts', load('@/entities/pokeball')],
   ['src/_app/di/probe.ts', load('@/shared/api')],
   ['src/_app/di/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
-  // 書き込みできる型は、features の usecase が使う
+  // 書き込みできる型は、features の command が使う
   [
     'src/features/pokeball/model/probe.ts',
     "import type { PokeBallRepository } from '@/entities/pokeball'",
@@ -286,6 +292,9 @@ const ACCEPTED = [
   ['src/shared/ui/probe.ts', load('zod')],
   ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
   ['src/_app/probe.tsx', load('expo-splash-screen')],
+  // features の model のうち command 以外(mutation、受け口)は、React と TanStack Query を使える
+  ['src/features/pokeball/model/probe.ts', load('@tanstack/react-query')],
+  ['src/features/pokeball/model/probe.ts', "export const log = () => console.error('x')"],
   // 通信は、model 以外ならどこでも使える(model は引数で受け取る)
   ['src/shared/api/probe.ts', "export const f = () => fetch('https://example.com')"],
   ['src/entities/pokemon/api/probe.ts', "export const f = () => fetch('https://example.com')"],

@@ -1,5 +1,5 @@
 import { PokeBallFullError } from '@/entities/pokeball/model/errors'
-import { createPokeBallUseCase } from '@/features/pokeball/model/pokeBallUseCase'
+import { createPokeBallCommand } from '@/features/pokeball/model/pokeBallCommand'
 
 import {
   createFakeAnalytics,
@@ -12,11 +12,11 @@ const setup = (ids: number[] = []) => {
   const repository = createInMemoryPokeBallRepository(ids.map(pokemon))
   const analytics = createFakeAnalytics()
   const summaryPublisher = createFakeSummaryPublisher()
-  const pokeBall = createPokeBallUseCase(repository, analytics, summaryPublisher)
+  const pokeBall = createPokeBallCommand(repository, analytics, summaryPublisher)
   return { repository, analytics, summaryPublisher, pokeBall }
 }
 
-describe('捕獲と解放の usecase', () => {
+describe('捕獲と解放の command', () => {
   it('捕獲してイベントを送る', async () => {
     const { pokeBall, repository, analytics } = setup()
 

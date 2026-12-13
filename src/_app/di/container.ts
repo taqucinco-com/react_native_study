@@ -1,8 +1,8 @@
 import type { PokeBallRepository } from '@/entities/pokeball'
 import { createPokemonRepository } from '@/entities/pokemon'
-import { createPokeBallUseCase } from '@/features/pokeball'
-import { createRegisterUserUseCase } from '@/features/register-user'
-import { createSyncPokeBallWidgetUseCase, expoWidgetSummaryPublisher } from '@/features/sync-widget'
+import { createPokeBallCommand } from '@/features/pokeball'
+import { createRegisterUserCommand } from '@/features/register-user'
+import { createSyncPokeBallWidgetCommand, expoWidgetSummaryPublisher } from '@/features/sync-widget'
 import { consoleAnalytics } from '@/shared/analytics'
 import { createFetchHttpClient } from '@/shared/api'
 import { nativeBatteryReader } from '@/shared/device'
@@ -27,11 +27,11 @@ export function createContainer(): Container {
     pokemonRepository,
     pokeBallReader: pokeBallRepository,
     batteryReader: nativeBatteryReader,
-    pokeBall: createPokeBallUseCase(pokeBallRepository, analytics, expoWidgetSummaryPublisher),
-    syncPokeBallWidget: createSyncPokeBallWidgetUseCase(
+    pokeBall: createPokeBallCommand(pokeBallRepository, analytics, expoWidgetSummaryPublisher),
+    syncPokeBallWidget: createSyncPokeBallWidgetCommand(
       pokeBallRepository,
       expoWidgetSummaryPublisher,
     ),
-    registerUser: createRegisterUserUseCase(kvUserIdStore, expoUuidGenerator, analytics),
+    registerUser: createRegisterUserCommand(kvUserIdStore, expoUuidGenerator, analytics),
   }
 }

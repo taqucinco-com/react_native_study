@@ -1,4 +1,4 @@
-import { createRegisterUserUseCase } from '@/features/register-user/model/registerUserUseCase'
+import { createRegisterUserCommand } from '@/features/register-user/model/registerUserCommand'
 
 import { createFakeAnalytics } from '../../support/fakes'
 
@@ -12,10 +12,10 @@ const setup = (saved: string | null = null) => {
       value = next
     },
   }
-  return { analytics, uuid, register: createRegisterUserUseCase(store, uuid, analytics) }
+  return { analytics, uuid, register: createRegisterUserCommand(store, uuid, analytics) }
 }
 
-describe('ユーザー登録の usecase', () => {
+describe('ユーザー登録の command', () => {
   it('初回は UUID を生成して Analytics に設定し、2回目は何もしない', async () => {
     const { register, analytics } = setup()
 

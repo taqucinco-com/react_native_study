@@ -1,9 +1,9 @@
-export { useTogglePokeBallMutation, useReleasePokemonMutation } from './api/pokeBallMutations'
-export { PokeBallUseCaseProvider, usePokeBallUseCase } from './api/pokeBallUseCaseContext'
+export { useTogglePokeBallMutation, useReleasePokemonMutation } from './model/pokeBallMutations'
+export { PokeBallCommandProvider, usePokeBallCommand } from './model/pokeBallCommandContext'
 export { pokeBallEvent } from './model/pokeBallEvent'
 export {
-  createPokeBallUseCase,
+  createPokeBallCommand,
   type ToggleResult,
-  type PokeBallUseCase,
-} from './model/pokeBallUseCase'
+  type PokeBallCommand,
+} from './model/pokeBallCommand'
 export { PokeBallButton } from './ui/PokeBallButton'

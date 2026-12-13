@@ -7,9 +7,9 @@ import {
   PokeBallReaderProvider,
   usePokeBallReader,
 } from '@/entities/pokeball/api/pokeBallReaderContext'
-import { useTogglePokeBallMutation } from '@/features/pokeball/api/pokeBallMutations'
-import { PokeBallUseCaseProvider } from '@/features/pokeball/api/pokeBallUseCaseContext'
-import { createPokeBallUseCase } from '@/features/pokeball/model/pokeBallUseCase'
+import { useTogglePokeBallMutation } from '@/features/pokeball/model/pokeBallMutations'
+import { PokeBallCommandProvider } from '@/features/pokeball/model/pokeBallCommandContext'
+import { createPokeBallCommand } from '@/features/pokeball/model/pokeBallCommand'
 import { createSnackbarStore, SnackbarProvider } from '@/shared/ui/snackbarStore'
 
 import {
@@ -23,7 +23,7 @@ import {
 function setup(initialIds: number[] = []) {
   const repository = createInMemoryPokeBallRepository(initialIds.map(pokemon))
   const analytics = createFakeAnalytics()
-  const pokeBall = createPokeBallUseCase(repository, analytics, createFakeSummaryPublisher())
+  const pokeBall = createPokeBallCommand(repository, analytics, createFakeSummaryPublisher())
   const snackbar = createSnackbarStore()
   const client = new QueryClient({
     defaultOptions: {
@@ -33,11 +33,11 @@ function setup(initialIds: number[] = []) {
   })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <PokeBallReaderProvider value={repository}>
-      <PokeBallUseCaseProvider value={pokeBall}>
+      <PokeBallCommandProvider value={pokeBall}>
         <QueryClientProvider client={client}>
           <SnackbarProvider store={snackbar}>{children}</SnackbarProvider>
         </QueryClientProvider>
-      </PokeBallUseCaseProvider>
+      </PokeBallCommandProvider>
     </PokeBallReaderProvider>
   )
   return { repository, snackbar, wrapper }

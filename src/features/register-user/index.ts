@@ -1,6 +1,6 @@
-export { RegisterUserProvider, useRegisterUser } from './api/registerUserContext'
+export { RegisterUserProvider, useRegisterUser } from './model/registerUserContext'
 export {
-  createRegisterUserUseCase,
+  createRegisterUserCommand,
   type Registration,
   type RegisterUser,
-} from './model/registerUserUseCase'
+} from './model/registerUserCommand'

@@ -1,5 +1,6 @@
+import type { PokemonResource } from '@/entities/pokemon/@x/pokeball'
+
 import { PokeBallFullError } from '../errors'
-import type { PokemonResource } from '../pokemon/pokemon'
 
 export const POKE_BALL_CAPACITY = 3
 

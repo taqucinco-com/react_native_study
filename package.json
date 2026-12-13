@@ -71,8 +71,8 @@
     "vrt": "bash scripts/vrt.sh",
     "vrt:update": "bash scripts/vrt.sh --update-snapshots",
     "e2e:android": "bash scripts/e2e-android.sh",
-    "openapi:generate": "openapi-typescript openapi/pokeapi.yml -o src/infrastructure/pokemon/generated/pokeapi.ts",
-    "openapi:check": "openapi-typescript openapi/pokeapi.yml -o src/infrastructure/pokemon/generated/pokeapi.ts --check",
+    "openapi:generate": "openapi-typescript openapi/pokeapi.yml -o src/shared/api/generated/pokeapi.ts",
+    "openapi:check": "openapi-typescript openapi/pokeapi.yml -o src/shared/api/generated/pokeapi.ts --check",
     "test:architecture": "node --test __tests__/lint/architecture-test.js",
     "prepare": "node scripts/install-hooks.js"
   },

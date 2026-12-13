@@ -1,5 +1,5 @@
 import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
-import type { PokemonResource } from '@/domain/pokemon/pokemon'
+import type { PokemonResource } from '@/entities/pokemon/@x/pokeball'
 
 import type { DatabaseProvider } from './database'
 

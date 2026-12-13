@@ -4,16 +4,16 @@ import type { ReactNode } from 'react'
 
 import { PokeBallReaderProvider, usePokeBallReader } from '@/di/pokeBallReader'
 import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
-import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
-import {
-  useCapturedPokemons,
-  useTogglePokeBallMutation,
-} from '@/presentation/queries/pokeBallQueries'
 import {
   pokemonListOptions,
   usePokemonList,
   useRefreshPokemonList,
-} from '@/presentation/queries/pokemonQueries'
+} from '@/entities/pokemon/api/pokemonQueries'
+import { PokemonRepositoryProvider } from '@/entities/pokemon/api/pokemonRepositoryContext'
+import {
+  useCapturedPokemons,
+  useTogglePokeBallMutation,
+} from '@/presentation/queries/pokeBallQueries'
 import { createSnackbarStore, SnackbarProvider } from '@/shared/ui/snackbarStore'
 import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 

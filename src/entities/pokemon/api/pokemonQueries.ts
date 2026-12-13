@@ -9,14 +9,11 @@ import {
 } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { usePokemonRepository } from '@/di/pokemonRepository'
-import {
-  extractPokemonId,
-  type PokemonDetail,
-  type PokemonResource,
-} from '@/domain/pokemon/pokemon'
-import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
 import { useSnackbar } from '@/shared/ui'
+
+import { usePokemonRepository } from './pokemonRepositoryContext'
+import { extractPokemonId, type PokemonDetail, type PokemonResource } from '../model/pokemon'
+import type { PokemonRepository } from '../model/pokemonRepository'
 
 export const PAGE_SIZE = 50
 

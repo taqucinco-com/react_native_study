@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 
 import { PokeBallReaderProvider } from '@/di/pokeBallReader'
 import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
-import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
 import { RegisterUserProvider } from '@/di/registerUser'
 import { SyncPokeBallWidgetProvider } from '@/di/syncPokeBallWidget'
+import { PokemonRepositoryProvider } from '@/entities/pokemon'
 import { BatteryReaderProvider } from '@/shared/device'
 
 import type { Container } from './types'

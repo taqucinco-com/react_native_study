@@ -1,4 +1,4 @@
-import type { PokemonResource } from '../pokemon/pokemon'
+import type { PokemonResource } from '@/entities/pokemon/@x/pokeball'
 
 /** 読み取り(query)側に渡す port。書き込みはできない */
 export interface PokeBallReader {

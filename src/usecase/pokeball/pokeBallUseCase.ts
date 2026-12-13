@@ -1,7 +1,7 @@
 import { assertCanCapture, isCaptured, summarize } from '@/domain/pokeball/pokeBall'
 import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
 import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
-import type { PokemonResource } from '@/domain/pokemon/pokemon'
+import type { PokemonResource } from '@/entities/pokemon'
 import { pokeBallEvent, type Analytics } from '@/shared/analytics'
 
 export type ToggleResult = 'captured' | 'released'

@@ -1,5 +1,5 @@
 import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
-import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
+import type { PokemonRepository } from '@/entities/pokemon'
 import type { BatteryReader } from '@/shared/device'
 import type { PokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import type { SyncPokeBallWidget } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'

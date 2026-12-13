@@ -1,4 +1,4 @@
-import { createPokemonRepository } from '@/infrastructure/pokemon/pokemonRepositoryImpl'
+import { createPokemonRepository } from '@/entities/pokemon/infrastructure/pokemonRepository'
 import { FetchError } from '@/shared/api/errors'
 import { HttpStatusError } from '@/shared/api/httpClient'
 import { createFetchHttpClient } from '@/shared/api/infrastructure/fetchHttpClient'

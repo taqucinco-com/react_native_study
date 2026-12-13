@@ -1,6 +1,6 @@
+import { createPokemonRepository } from '@/entities/pokemon/infrastructure'
 import { createDatabaseProvider } from '@/infrastructure/pokeball/database'
 import { createSqlitePokeBallRepository } from '@/infrastructure/pokeball/sqlitePokeBallRepository'
-import { createPokemonRepository } from '@/infrastructure/pokemon/pokemonRepositoryImpl'
 import { expoWidgetSummaryPublisher } from '@/infrastructure/widget/expoWidgetSummaryPublisher'
 import { consoleAnalytics } from '@/shared/analytics/infrastructure'
 import { createFetchHttpClient } from '@/shared/api/infrastructure'

@@ -317,9 +317,9 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 |---|---|---|---|
 | `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | `src/_app/screen-widget/`(起動時の同期と、表示を更新する実装)と slice の `ui/` |
 | `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、entities の `api/`(`@/modules/<名前>/src/...` の別名で import する) |
-| `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`src/_app/di/` の `DependenciesProvider` と型、`__tests__/unit/support` の偽物 | なし |
+| `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`__tests__/unit/support` の偽物(`_app` は使えない) | なし |
 
-- story は `src/_app/di/container.ts` を使えない(本物の実装を組み立てるため)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
+- story は `_app` を使えない。偽物から組み立てて、受け口の Provider で画面に渡す(`_app/di/container.ts` は本物の実装を組み立てるため)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
 
 ## 依存のルール
 
@@ -339,7 +339,7 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 - **segment**: features の slice に置ける segment は、`model`、`ui`、`lib`、`config` だけ。entities はこれに `api` と `@x` を加える。同じ slice の中の向きも決めている。
   - `model/` は、同じ slice の `api/`、`ui/` を使えない。
   - `api/` は、同じ slice の `ui/` を使えない。
-- **infrastructure**: 前のアーキテクチャの用語なので、slice の segment にも shared の中にも `infrastructure/` を作らない。
+- **infrastructure**: 前のアーキテクチャの用語なので使わない。slice の segment は許可した名前だけなので lint で止まる。shared の segment 名に使っていないかは、レビューで確かめる。
 - **model の純粋さ**: entities の `model/` と command(`<名前>Command.ts`。features の `model/` と `_app` に置く)は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。features の `model/` のほかのファイル(mutation、受け口)は、React と TanStack Query を使える。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と entities の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
   - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは entities の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。

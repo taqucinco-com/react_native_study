@@ -69,9 +69,6 @@ const WRITE_ACCESS_USERS = ['features', '_app']
 /** 組み立てを使ってよいのは、ルートの layout だけ */
 const ROOT_LAYOUT = 'src/app/_layout.tsx'
 
-/** story が使ってよい _app のモジュール。本物を組み立てる container は web のビルドに失敗する */
-const STORIES_APP = ['src/_app/di/DependenciesProvider', 'src/_app/di/types']
-
 const toPosix = (file) => file.split(path.sep).join('/')
 
 /** 拡張子と、末尾の /index を外したモジュールのパス */
@@ -96,8 +93,6 @@ function describe(file) {
   if (first === 'app' && second) return { layer: 'pages' }
   if (first === 'shared' || SLICED.includes(first)) {
     if (!second) return null
-    // infrastructure は前のアーキテクチャ(レイヤード)の用語。FSD では使わない
-    if (second === 'infrastructure' || third === 'infrastructure') return null
     const unit = `${first}/${second}`
     if (SLICED.includes(first)) {
       if (third === undefined) return { layer: first, unit, slice: second, entry: 'public' }
@@ -195,7 +190,6 @@ module.exports = {
       externalPackage: '{{specifier}} は shared と entities の api segment だけが使います。',
       writeAccess:
         '{{from}} は書き込みできる型を使えません。features の command を通してください: {{name}}',
-      except: '{{from}} は {{specifier}} を使えません。',
       implementation:
         '実装(.impl)は組み立て(src/_app/di)だけが import できます。契約の型を使い、実装は受け口から受け取ってください: {{specifier}}',
       implementationInternal:
@@ -339,10 +333,8 @@ module.exports = {
       }
 
       if (from.layer === 'stories') {
-        if (to.layer === '_app') {
-          if (!STORIES_APP.includes(moduleOf(local))) report('except')
-          return
-        }
+        // story は偽物から組み立てて画面に渡すので、アプリの組み立て(_app)は使わない
+        if (to.layer === '_app') return report('layer', { to: to.layer })
         if (to.layer === 'pages') return
         if (to.segment === '@x' || !to.entry) return report('publicApi')
         const names = WRITE_ACCESS[moduleOf(local)]

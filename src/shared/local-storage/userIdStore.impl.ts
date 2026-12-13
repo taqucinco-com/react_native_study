@@ -4,9 +4,19 @@ import type { UserIdStore } from '@/shared/auth'
 
 const KEY = 'user_id'
 
-export const kvUserIdStore: UserIdStore = {
-  get: () => Storage.getItem(KEY),
-  set: async (userId) => {
-    await Storage.setItem(KEY, userId)
-  },
+/** このアプリが使うキーと値の保存の操作だけ。テストでは偽物を渡す */
+export type KeyValueStorage = {
+  getItem(key: string): Promise<string | null>
+  setItem(key: string, value: string): Promise<void>
 }
+
+export function createKvUserIdStore(storage: KeyValueStorage = Storage): UserIdStore {
+  return {
+    get: () => storage.getItem(KEY),
+    set: async (userId) => {
+      await storage.setItem(KEY, userId)
+    },
+  }
+}
+
+export const kvUserIdStore = createKvUserIdStore()

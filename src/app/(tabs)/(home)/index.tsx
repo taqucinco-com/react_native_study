@@ -1,12 +1,8 @@
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import type { PokemonResource } from '@/entities/pokemon'
-import { usePokemonList, useRefreshPokemonList } from '@/entities/pokemon'
-import { PokeBallButton } from '@/presentation/components/PokeBallButton'
-import {
-  useCapturedPokemons,
-  useTogglePokeBallMutation,
-} from '@/presentation/queries/pokeBallQueries'
+import { useCapturedPokemons } from '@/entities/pokeball'
+import { type PokemonResource, usePokemonList, useRefreshPokemonList } from '@/entities/pokemon'
+import { PokeBallButton, useTogglePokeBallMutation } from '@/features/pokeball'
 import { Spacing } from '@/shared/config'
 import { useTheme } from '@/shared/lib'
 import { ErrorView, Skeleton, ThemedText } from '@/shared/ui'

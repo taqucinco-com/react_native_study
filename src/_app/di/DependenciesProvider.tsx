@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 
-import { PokeBallReaderProvider } from '@/di/pokeBallReader'
-import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
 import { RegisterUserProvider } from '@/di/registerUser'
-import { SyncPokeBallWidgetProvider } from '@/di/syncPokeBallWidget'
+import { PokeBallReaderProvider } from '@/entities/pokeball'
 import { PokemonRepositoryProvider } from '@/entities/pokemon'
+import { PokeBallUseCaseProvider } from '@/features/pokeball'
+import { SyncPokeBallWidgetProvider } from '@/features/sync-widget'
 import { BatteryReaderProvider } from '@/shared/device'
 
 import type { Container } from './types'

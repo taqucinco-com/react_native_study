@@ -1,12 +1,9 @@
 import { Image } from 'expo-image'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useCapturedPokemons } from '@/entities/pokeball'
 import { usePokemonDetails } from '@/entities/pokemon'
-import { PokeBallButton } from '@/presentation/components/PokeBallButton'
-import {
-  useCapturedPokemons,
-  useReleasePokemonMutation,
-} from '@/presentation/queries/pokeBallQueries'
+import { PokeBallButton, useReleasePokemonMutation } from '@/features/pokeball'
 import { Spacing } from '@/shared/config'
 import { useTheme } from '@/shared/lib'
 import { ErrorView, Skeleton, ThemedText, ThemedView } from '@/shared/ui'

@@ -4,15 +4,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import BallScreen from '@/app/(tabs)/ball'
-import { PokeBallReaderProvider } from '@/di/pokeBallReader'
-import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
-import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
-import { PokemonRepositoryProvider, pokemonDetailOptions } from '@/entities/pokemon'
-import type { PokemonDetail, PokemonResource, PokemonRepository } from '@/entities/pokemon'
-import { pokeBallOptions } from '@/presentation/queries/pokeBallQueries'
+import {
+  PokeBallReaderProvider,
+  pokeBallOptions,
+  type PokeBallSummaryPublisher,
+} from '@/entities/pokeball'
+import {
+  PokemonRepositoryProvider,
+  pokemonDetailOptions,
+  type PokemonDetail,
+  type PokemonResource,
+  type PokemonRepository,
+} from '@/entities/pokemon'
+import { PokeBallUseCaseProvider, createPokeBallUseCase } from '@/features/pokeball'
 import type { Analytics } from '@/shared/analytics'
 import { SnackbarProvider } from '@/shared/ui'
-import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 
 import { createInMemoryPokeBallRepository } from '../../__tests__/unit/support/fakes'
 import dummyPokemon from '../support/dummy-pokemon.svg'

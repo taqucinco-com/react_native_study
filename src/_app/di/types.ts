@@ -1,8 +1,8 @@
-import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
+import type { PokeBallReader } from '@/entities/pokeball'
 import type { PokemonRepository } from '@/entities/pokemon'
+import type { PokeBallUseCase } from '@/features/pokeball'
+import type { SyncPokeBallWidget } from '@/features/sync-widget'
 import type { BatteryReader } from '@/shared/device'
-import type { PokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
-import type { SyncPokeBallWidget } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'
 import type { RegisterUser } from '@/usecase/user/registerUserUseCase'
 
 /** 組み立て結果。query は読み取り用の port、command は usecase */

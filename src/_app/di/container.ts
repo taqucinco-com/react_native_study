@@ -1,14 +1,16 @@
+import {
+  createDatabaseProvider,
+  createSqlitePokeBallRepository,
+  expoWidgetSummaryPublisher,
+} from '@/entities/pokeball/infrastructure'
 import { createPokemonRepository } from '@/entities/pokemon/infrastructure'
-import { createDatabaseProvider } from '@/infrastructure/pokeball/database'
-import { createSqlitePokeBallRepository } from '@/infrastructure/pokeball/sqlitePokeBallRepository'
-import { expoWidgetSummaryPublisher } from '@/infrastructure/widget/expoWidgetSummaryPublisher'
+import { createPokeBallUseCase } from '@/features/pokeball'
+import { createSyncPokeBallWidgetUseCase } from '@/features/sync-widget'
 import { consoleAnalytics } from '@/shared/analytics/infrastructure'
 import { createFetchHttpClient } from '@/shared/api/infrastructure'
 import { kvUserIdStore } from '@/shared/auth/infrastructure'
 import { nativeBatteryReader } from '@/shared/device/infrastructure'
 import { expoUuidGenerator } from '@/shared/uuid/infrastructure'
-import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
-import { createSyncPokeBallWidgetUseCase } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'
 import { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'
 
 import type { Container } from './types'

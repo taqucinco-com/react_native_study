@@ -1,12 +1,10 @@
 ---
 paths:
   - "__tests__/**/*"
-  - "src/domain/**/*"
-  - "src/usecase/**/*"
-  - "src/infrastructure/**/*"
-  - "src/presentation/queries/**/*"
+  - "src/entities/**/*"
+  - "src/features/**/*"
+  - "src/shared/**/*"
   - "src/app/**/*"
-  - "src/presentation/components/**/*"
   - "stories/**/*"
   - ".storybook/**/*"
   - "playwright.config.ts"
@@ -29,8 +27,8 @@ paths:
 
 | 対象 | 方法 |
 |---|---|
-| domain、usecase | 偽の port(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
-| infrastructure | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
+| entities と features の `model/`(業務ルールと usecase) | 偽の port(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
+| `infrastructure/` | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
 | query と mutation のフック | `renderHook` に、使う依存の Provider だけを包んだ wrapper を渡す |
 | 画面の操作と遷移 | 結合テスト(下の節) |
 | 画面の見た目(レイアウトの差分) | VRT(下の節) |
@@ -52,6 +50,7 @@ paths:
 - 並行実行で壊れる処理(上限チェック、登録)は、同時に呼ぶテストを書く。
 - 失敗時に「何が残り、何が通知されるか」を書く。成功する経路だけで終わらせない。
 - 新しい usecase と query の振る舞いを追加したら、テストも追加する。
+- 単体テストは `__tests__/unit/<層>/<slice>/`(shared は `__tests__/unit/shared/<segment>/`)に置く。テストは slice の内部のファイルを直接 import してよい。偽物と fixture(`support/`)と結合テストの補助は、画面側と同じく公開 API から import する(story からも使うため)。
 
 ## カバレッジ
 
@@ -62,7 +61,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 ```
 
 - 計測対象は `package.json` の `jest.collectCoverageFrom`。外すのは、実装を組み立てるファイル、端末の機能に直接依存する画面側のファイル、web 専用のファイル(`*.web.ts(x)`)だけ。数値を上げるために外さない。web 専用のファイルは、ローカルの開発用で本番のアプリでは使わないので外す(判断は人が行った)。
-- `src/infrastructure/` は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
+- 各 slice の `infrastructure/` は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
 - 型定義(`.d.ts`)、`__tests__/`、`__mocks__/`、テストの名前のファイルは、`src/` に置かれても外す。生成ファイルは `src/**/generated/` に置く。この場所は、カバレッジと書式(Prettier)の対象外で、アーキテクチャのルールは適用する。
 - 外すファイルは E2E か端末で確かめる。テストできる処理は、そのファイルに混ぜない。
 - 比較は `scripts/coverage.js` が行う。合計の行、分岐、関数のどれかが 2 ポイント以上下がると警告する(失敗にはしない)。Istanbul の「文」は、行とほぼ同じ指標なので数えない。base も作業ツリーの計測対象の設定で測る。
@@ -124,7 +123,7 @@ npm run storybook                    # ブラウザで story を確認(Docker �
 ### story を書くとき
 
 - 画面と、画面が間接的に import するものは、web で描画できる必要がある。
-  - データや端末の機能は、`DependenciesProvider` などで偽物を渡す。`src/di/composition/container.ts` を import しない(`expo-sqlite` が web のビルドに失敗する)。
+  - データや端末の機能は、`DependenciesProvider` などで偽物を渡す。`src/_app/di/container.ts` を import しない(`expo-sqlite` が web のビルドに失敗する)。
   - 実行環境が要る API は `.storybook/main.ts` の alias で差し替える。`expo-router` の代替は `.storybook/mocks/expo-router.tsx` で、使う API が増えたら足す。
 - データは固定する。ネットワークの画像やフォント、現在時刻、乱数に依存させない。
 

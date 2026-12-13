@@ -77,16 +77,17 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## このプロジェクトの設計
 
-ポケモン図鑑のサンプルアプリ(PokeAPI の一覧・最大3匹の捕獲・設定)。レイヤードアーキテクチャと DI で作っている。詳しい規則は次のファイルにあり、コードを変更する前に読むこと。
+ポケモン図鑑のサンプルアプリ(PokeAPI の一覧・最大3匹の捕獲・設定)。FSD(Feature-Sliced Design)と DI で作っている。詳しい規則は次のファイルにあり、コードを変更する前に読むこと。
 
-- `.claude/rules/layered-architecture.md`: レイヤー、DI、状態管理、ルーティング
+- `.claude/rules/architecture.md`: FSD の層、slice、segment、公開 API、DI、状態管理、ガードレール(lint)
 - `.claude/rules/style.md`: コードの書き方
 - `.claude/rules/test.md`: テスト
 - `.claude/rules/known-issues.md`: 直していない既知の問題(関係するコードを触る前に読む)
 
 最低限守ること:
 
-- 依存の向きは `app → presentation → usecase → domain ← infrastructure`。違反は ESLint(`eslint-rules/architecture.js`)が検出する。ルールを緩めて通さない。
+- 依存の向きは `_app → app(pages)→ features → entities → shared`。同じ層のほかの slice は import せず、slice の外からは公開 API(`index.ts`)だけを使う。違反は ESLint(`eslint-rules/architecture.js`)が検出する。ルールを緩めて通さない。
 - 外部(API、SQLite)が正のデータは TanStack Query、アプリ自身が持ち主の状態は Zustand。同じデータを両方に持たせない。
-- 状態を変える操作(command)は `src/usecase/` の usecase を mutation から呼ぶ。読み取り(query)は読み取り専用の port を `useQuery` で読む。
+- 状態を変える操作(command)は `src/features/<slice>/model/` の usecase を mutation から呼ぶ。読み取り(query)は entities の読み取り専用の port を `useQuery` で読む。
+- port の実装は各 slice(shared は segment)の `infrastructure/` に置き、組み立て(`src/_app/di/`)だけが import する。
 - `src/app/` には画面と `_layout.tsx` だけを置く。`_` 付きや `(group)` のフォルダでも、ルートとして登録される。

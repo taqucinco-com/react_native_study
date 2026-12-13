@@ -100,11 +100,12 @@
       "!src/**/__mocks__/**",
       "!src/**/*{.,-}{test,spec}.{ts,tsx}",
       "!src/app/_layout.tsx",
-      "!src/di/composition/container.ts",
+      "!src/_app/RootLayout.tsx",
+      "!src/_app/di/container.ts",
       "!src/**/*.web.{ts,tsx}",
-      "!src/hooks/use-color-scheme.ts",
-      "!src/presentation/components/animated-icon.tsx",
-      "!src/presentation/queries/useQueryLifecycle.ts"
+      "!src/shared/lib/use-color-scheme.ts",
+      "!src/_app/ui/animated-icon.tsx",
+      "!src/_app/providers/useQueryLifecycle.ts"
     ],
     "coverageReporters": [
       "text",

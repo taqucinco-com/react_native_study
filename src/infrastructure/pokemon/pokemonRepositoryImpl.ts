@@ -1,7 +1,7 @@
-import { FetchError } from '@/domain/errors'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
+import { FetchError } from '@/shared/api'
+import type { HttpClient } from '@/shared/api'
 
-import type { HttpClient } from '../http/httpClient'
 import type { paths } from './generated/pokeapi'
 import { pokemonDetailDto, pokemonPageDto, toPokemonDetail, toPokemonPage } from './pokemonDto'
 

@@ -9,13 +9,13 @@ import {
   useCapturedPokemons,
   useTogglePokeBallMutation,
 } from '@/presentation/queries/pokeBallQueries'
-import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import {
   pokemonListOptions,
   usePokemonList,
   useRefreshPokemonList,
 } from '@/presentation/queries/pokemonQueries'
-import { createSnackbarStore, SnackbarProvider } from '@/presentation/stores/snackbarStore'
+import { createSnackbarStore, SnackbarProvider } from '@/shared/ui/snackbarStore'
+import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 
 import {
   createFakeAnalytics,

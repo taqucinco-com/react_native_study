@@ -1,0 +1,1 @@
+export { nativeBatteryReader } from './nativeBatteryReader'

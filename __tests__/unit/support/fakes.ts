@@ -1,9 +1,9 @@
-import type { Analytics } from '@/domain/analytics/analytics'
 import type { PokeBallSummary } from '@/domain/pokeball/pokeBall'
 import type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'
 import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
 import type { PokemonResource } from '@/domain/pokemon/pokemon'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
+import type { Analytics } from '@/shared/analytics/analytics'
 
 export const pokemon = (id: number): PokemonResource => ({
   name: `pokemon-${id}`,

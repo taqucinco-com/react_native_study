@@ -16,7 +16,7 @@ import {
   type PokemonResource,
 } from '@/domain/pokemon/pokemon'
 import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
-import { useSnackbar } from '@/presentation/stores/snackbarStore'
+import { useSnackbar } from '@/shared/ui'
 
 export const PAGE_SIZE = 50
 

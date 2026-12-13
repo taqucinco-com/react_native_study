@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 
-import { DependenciesProvider } from '@/di/composition/DependenciesProvider'
-import type { Container } from '@/di/composition/types'
-import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
+import { DependenciesProvider } from '@/_app/di/DependenciesProvider'
+import type { Container } from '@/_app/di/types'
+import { SnackbarProvider } from '@/shared/ui/snackbarStore'
 import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
 import { createSyncPokeBallWidgetUseCase } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'
 

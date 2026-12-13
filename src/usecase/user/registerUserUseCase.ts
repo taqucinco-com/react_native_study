@@ -1,6 +1,6 @@
-import type { Analytics } from '@/domain/analytics/analytics'
-import type { UserIdStore } from '@/domain/user/userIdStore'
-import type { UuidGenerator } from '@/domain/user/uuidGenerator'
+import type { Analytics } from '@/shared/analytics'
+import type { UserIdStore } from '@/shared/auth'
+import type { UuidGenerator } from '@/shared/uuid'
 
 export type Registration = {
   status: 'newRegistration' | 'alreadyRegistered'

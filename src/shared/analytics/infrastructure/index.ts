@@ -1,0 +1,1 @@
+export { consoleAnalytics } from './consoleAnalytics'

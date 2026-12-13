@@ -5,8 +5,7 @@ import { usePokeBallUseCase } from '@/di/pokeBallUseCase'
 import { PokeBallFullError } from '@/domain/errors'
 import type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'
 import type { PokemonResource } from '@/domain/pokemon/pokemon'
-
-import { useSnackbar } from '../stores/snackbarStore'
+import { useSnackbar } from '@/shared/ui'
 
 export const pokeBallKey = ['pokeBall'] as const
 

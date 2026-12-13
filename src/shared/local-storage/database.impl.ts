@@ -1,13 +1,8 @@
-import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite'
+import { openDatabaseAsync } from 'expo-sqlite'
+
+import type { Database, DatabaseProvider } from './database'
 
 const SCHEMA_VERSION = 1
-
-/** このアプリが使う操作だけ。テストでは偽の DB を渡す */
-export type Database = Pick<SQLiteDatabase, 'execAsync'> & {
-  getFirstAsync<T>(source: string): Promise<T | null>
-  getAllAsync<T>(source: string): Promise<T[]>
-  runAsync(source: string, ...params: string[]): Promise<unknown>
-}
 
 async function migrate(db: Database) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version')
@@ -21,8 +16,6 @@ async function migrate(db: Database) {
     PRAGMA user_version = ${SCHEMA_VERSION};
   `)
 }
-
-export type DatabaseProvider = () => Promise<Database>
 
 /** 最初に使うときに一度だけ開いてマイグレーションする */
 export function createDatabaseProvider(

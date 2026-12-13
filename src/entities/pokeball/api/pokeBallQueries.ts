@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { usePokeBallReader } from './pokeBallReaderContext'
-import type { PokeBallReader } from '../model/pokeBallRepository'
+import type { PokeBallReader } from './pokeBallRepository'
 
 export const pokeBallKey = ['pokeBall'] as const
 

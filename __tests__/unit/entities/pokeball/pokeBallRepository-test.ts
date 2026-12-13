@@ -1,4 +1,4 @@
-import { createSqlitePokeBallRepository } from '@/shared/local-storage/pokeBallRepository.impl'
+import { createSqlitePokeBallRepository } from '@/entities/pokeball/api/pokeBallRepository.impl'
 
 import { createFakeDatabase } from '../../support/fakeDatabase'
 import { pokemon } from '../../support/fakes'

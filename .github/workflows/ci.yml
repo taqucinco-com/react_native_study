@@ -48,8 +48,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # lint のルール自体が緩められていないかの確認(npm run test:architecture)は、
-      # FSD への移行のあいだ外している。eslint-rules/architecture.js を書き直したら戻す
+      # lint のルール自体が緩められていないかを確かめる
+      - name: Architecture guardrail test
+        run: npm run test:architecture
 
       # lint は js と ts だけを見るので、書式は .storybook の tsx なども含めて Prettier で確かめる
       - name: Format check

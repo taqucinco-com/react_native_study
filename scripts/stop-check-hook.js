@@ -12,7 +12,7 @@ const path = require('node:path')
 const CHECKS = [
   { name: 'npm run lint', command: 'npm', args: ['run', 'lint'] },
   { name: 'npx tsc --noEmit', command: 'npx', args: ['tsc', '--noEmit'] },
-  // npm run test:architecture は、FSD への移行のあいだ外している(ルールを書き直したら戻す)
+  { name: 'npm run test:architecture', command: 'npm', args: ['run', 'test:architecture'] },
 ]
 
 const input = JSON.parse(fs.readFileSync(0, 'utf8'))

@@ -1,10 +1,12 @@
 /**
- * アーキテクチャのガードレールが効いていることを確かめる。
+ * アーキテクチャ(FSD)のガードレールが効いていることを確かめる。
  * eslint.config.js や eslint-rules/ を緩めると、ここが失敗する。
  *
  * ESLint の設定は Jest 上で読み込めないので、node のテストランナーで実行する(npm run test:architecture)。
  */
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const { describe, it } = require('node:test')
 
 const { ESLint } = require('eslint')
@@ -16,7 +18,7 @@ const GUARDS = ['local/architecture', 'no-restricted-globals', 'no-restricted-pr
  * ファイルを作らずに検査するので、依存の検査では型の情報を使わない。
  * 型の情報を使う検査は、tsconfig の外のファイル(default project)として読ませる。
  */
-const TYPE_AWARE = ['src/presentation/probe.ts', 'src/presentation/probe.tsx']
+const TYPE_AWARE = ['src/shared/ui/probe.ts', 'src/shared/ui/probe.tsx']
 const eslint = new ESLint({
   overrideConfig: {
     files: ['**/*.{ts,tsx}'],
@@ -43,193 +45,252 @@ async function violations(filePath, code) {
 const load = (specifier) => `import '${specifier}'`
 
 const REJECTED = [
-  // 依存の向き
-  ['src/domain/probe.ts', load('@/usecase/user/registerUserUseCase')],
-  ['src/domain/probe.ts', load('@/infrastructure/http/httpClient')],
-  ['src/domain/probe.ts', load('../infrastructure/http/httpClient')],
-  ['src/domain/probe.ts', load('@/domain/../infrastructure/http/httpClient')],
-  ['src/domain/probe.ts', load('@/hooks/use-theme')],
-  ['src/usecase/probe.ts', load('@/infrastructure/http/httpClient')],
-  ['src/usecase/probe.ts', load('@/presentation/stores/snackbarStore')],
-  ['src/usecase/probe.ts', load('@/app/_layout')],
-  ['src/infrastructure/probe.ts', load('@/usecase/user/registerUserUseCase')],
-  ['src/infrastructure/probe.ts', load('@/presentation/stores/snackbarStore')],
-  ['src/infrastructure/probe.ts', load('@/di/registerUser')],
-  ['src/presentation/probe.ts', load('@/infrastructure/http/httpClient')],
-  ['src/presentation/probe.ts', load('@/di/composition/container')],
-  ['src/presentation/probe.ts', load('@/app/_layout')],
-  ['src/app/probe.tsx', load('@/infrastructure/http/httpClient')],
-  ['src/app/probe.tsx', load('@/di/composition/container')],
-  ['src/app/(tabs)/_layout.tsx', load('@/di/composition/container')],
-  ['src/app/_layout.tsx', load('@/infrastructure/http/httpClient')],
-  ['src/di/probe.ts', load('@/di/composition/container')],
-  ['src/hooks/probe.ts', load('@/presentation/stores/snackbarStore')],
-  ['src/di/composition/probe.ts', load('@/app/_layout')],
-  // テストなど、src の外のコード
-  ['src/presentation/probe.ts', load('../../__tests__/unit/support/fakes')],
-  // 層が定義されていないフォルダ
+  // 層の順序: 下の層は上の層を使えない
+  ['src/shared/ui/probe.ts', load('@/entities/pokemon')],
+  ['src/shared/ui/probe.ts', load('@/features/pokeball')],
+  ['src/entities/pokemon/model/probe.ts', load('@/features/pokeball')],
+  ['src/entities/pokemon/api/probe.ts', load('@/app/(tabs)/ball')],
+  ['src/features/pokeball/api/probe.ts', load('@/app/(tabs)/ball')],
+  ['src/features/pokeball/api/probe.ts', load('@/_app/di/container')],
+  ['src/app/probe.tsx', load('@/_app/di/container')],
+  ['src/app/(tabs)/_layout.tsx', load('@/_app/RootLayout')],
+  ['src/app/probe.tsx', load('@/app/(tabs)/ball')],
+  ['src/shared/ui/probe.ts', load('../../entities/pokemon')],
+  ['src/shared/ui/probe.ts', load('@/shared/../entities/pokemon')],
+  // 同じ層のほかの slice
+  ['src/features/pokeball/api/probe.ts', load('@/features/register-user')],
+  ['src/entities/pokemon/api/probe.ts', load('@/entities/pokeball')],
+  ['src/entities/pokeball/model/probe.ts', load('../../pokemon')],
+  // cross-import(@x)は、名前の slice からだけ
+  ['src/entities/user/model/probe.ts', load('@/entities/pokemon/@x/pokeball')],
+  ['src/features/pokeball/model/probe.ts', load('@/entities/pokemon/@x/pokeball')],
+  ['src/app/probe.tsx', load('@/entities/pokemon/@x/pokeball')],
+  // 公開 API(index.ts)を通さない import
+  ['src/app/probe.tsx', load('@/entities/pokemon/model/pokemon')],
+  ['src/app/probe.tsx', load('@/shared/ui/ErrorView')],
+  ['src/features/pokeball/api/probe.ts', load('@/entities/pokeball/api/pokeBallQueries')],
+  ['src/shared/ui/probe.ts', load('@/shared/config/theme')],
+  ['src/shared/ui/probe.ts', load('../config/theme')],
+  // 同じ slice の中は相対パスで。自分の index.ts を通すと循環する
+  ['src/entities/pokemon/api/probe.ts', load('@/entities/pokemon')],
+  ['src/entities/pokemon/api/probe.ts', load('@/entities/pokemon/model/pokemon')],
+  ['src/entities/pokemon/api/probe.ts', load('..')],
+  ['src/shared/ui/probe.ts', load('.')],
+  // slice の中の segment の向き
+  ['src/entities/pokemon/model/probe.ts', load('../api/pokemonQueries')],
+  ['src/entities/pokemon/model/probe.ts', load('../infrastructure/pokemonRepository')],
+  ['src/features/pokeball/model/probe.ts', load('../ui/PokeBallButton')],
+  ['src/entities/pokemon/api/probe.ts', load('../infrastructure/pokemonRepository')],
+  ['src/entities/pokemon/index.ts', "export * from './infrastructure'"],
+  ['src/entities/pokemon/infrastructure/probe.ts', load('../api/pokemonQueries')],
+  ['src/shared/api/probe.ts', load('./infrastructure/fetchHttpClient')],
+  // port の実装(infrastructure)は、組み立て(_app/di)だけが使う
+  ['src/app/probe.tsx', load('@/entities/pokeball/infrastructure')],
+  ['src/_app/RootLayout.tsx', load('@/shared/api/infrastructure')],
+  ['src/features/pokeball/model/probe.ts', load('@/shared/analytics/infrastructure')],
+  ['src/entities/pokemon/infrastructure/probe.ts', load('@/shared/api/infrastructure')],
+  // 層や segment に当てはまらないファイル
   ['src/utils/probe.ts', 'export const value = 1'],
-  ['src/presentation/probe.ts', load('@/utils/probe')],
+  ['src/shared/probe.ts', 'export const value = 1'],
+  ['src/entities/probe.ts', 'export const value = 1'],
+  ['src/entities/pokemon.ts', 'export const value = 1'],
+  ['src/entities/pokemon/probe.ts', 'export const value = 1'],
+  ['src/entities/pokemon/services/probe.ts', 'export const value = 1'],
+  ['src/entities/pokemon/infrastructure.ts', 'export const value = 1'],
+  ['src/widgets/probe.ts', 'export const value = 1'],
+  ['src/processes/probe.ts', 'export const value = 1'],
+  ['src/app/probe.tsx', load('@/utils/probe')],
+  // テストなど、src の外のコード
+  ['src/shared/ui/probe.ts', load('../../../__tests__/unit/support/fakes')],
   // 生成物の置き場所でも、依存の向きは守る
-  ['src/domain/generated/probe.ts', load('@/infrastructure/http/httpClient')],
-  ['src/presentation/generated/probe.ts', load('@/infrastructure/http/httpClient')],
+  ['src/shared/api/generated/probe.ts', load('@/entities/pokemon')],
   // 抜け道になる書き方
-  ['src/presentation/probe.ts', "export * from '@/infrastructure/http/httpClient'"],
+  ['src/app/probe.tsx', "export * from '@/entities/pokemon/model/pokemon'"],
+  ['src/app/probe.tsx', "export type { PokemonResource } from '@/entities/pokemon/model/pokemon'"],
+  ['src/app/probe.tsx', "export const f = () => import('@/entities/pokeball/infrastructure')"],
+  ['src/app/probe.tsx', "export const f = () => require('@/entities/pokeball/infrastructure')"],
   [
-    'src/presentation/probe.ts',
-    "export type { HttpClient } from '@/infrastructure/http/httpClient'",
+    'src/app/probe.tsx',
+    "export type T = import('@/entities/pokemon/model/pokemon').PokemonResource",
   ],
-  [
-    'src/presentation/probe.ts',
-    "export const f = () => import('@/infrastructure/http/httpClient')",
-  ],
-  [
-    'src/presentation/probe.ts',
-    "export const f = () => require('@/infrastructure/http/httpClient')",
-  ],
-  [
-    'src/presentation/probe.ts',
-    "export type T = import('@/infrastructure/http/httpClient').HttpClient",
-  ],
-  ['src/presentation/probe.ts', 'export const f = (name: string) => import(name)'],
-  ['src/presentation/probe.ts', 'export const load = require'],
-  [
-    'src/presentation/probe.ts',
-    "// eslint-disable-next-line\nimport '@/infrastructure/http/httpClient'",
-  ],
-  ['src/presentation/probe.ts', "/* eslint-disable */\nimport '@/infrastructure/http/httpClient'"],
-  [
-    'src/presentation/probe.ts',
-    "export const f = () => module.require('@/infrastructure/http/httpClient')",
-  ],
+  ['src/app/probe.tsx', 'export const f = (name: string) => import(name)'],
+  ['src/app/probe.tsx', 'export const load = require'],
+  ['src/app/probe.tsx', "// eslint-disable-next-line\nimport '@/entities/pokeball/infrastructure'"],
+  ['src/app/probe.tsx', "/* eslint-disable */\nimport '@/entities/pokeball/infrastructure'"],
+  ['src/app/probe.tsx', "export const f = () => module.require('@/_app/di/container')"],
   // 外部ライブラリ
-  ['src/domain/probe.ts', load('zod')],
-  ['src/domain/probe.ts', load('lodash')],
-  ['src/usecase/probe.ts', load('react')],
-  ['src/presentation/probe.ts', load('expo-sqlite')],
+  ['src/entities/pokemon/model/probe.ts', load('react')],
+  ['src/entities/pokemon/model/probe.ts', load('lodash')],
+  ['src/features/pokeball/model/probe.ts', load('zod')],
+  ['src/features/pokeball/model/probe.ts', load('@tanstack/react-query')],
+  ['src/app/probe.tsx', load('expo-sqlite')],
   ['src/app/probe.tsx', load('expo-sqlite/kv-store')],
-  // 型だけを許す依存
-  [
-    'src/presentation/probe.ts',
-    "export { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'",
-  ],
-  ['src/di/probe.ts', "export * from '@/domain/errors'"],
+  ['src/entities/pokeball/api/probe.ts', load('expo-sqlite')],
+  ['src/features/pokeball/ui/probe.tsx', load('zod')],
+  ['src/shared/ui/probe.ts', load('expo-crypto')],
+  ['src/shared/ui/probe.ts', load('zod')],
   // 書き込みできる port
-  [
-    'src/presentation/probe.ts',
-    "export type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'",
-  ],
-  ['src/app/probe.tsx', "export type * from '@/domain/pokeball/pokeBallRepository'"],
+  ['src/app/probe.tsx', "export type { PokeBallRepository } from '@/entities/pokeball'"],
+  ['src/app/probe.tsx', "export type * from '@/entities/pokeball'"],
+  ['src/shared/ui/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
   // グローバル経由の依存
-  ['src/presentation/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/app/probe.tsx', "export const f = () => fetch('https://example.com')"],
   ['src/app/probe.tsx', "export const f = () => globalThis.fetch('https://example.com')"],
-  ['src/domain/probe.ts', 'export const now = () => new Date()'],
-  ['src/usecase/probe.ts', 'export const random = () => Math.random()'],
+  ['src/shared/api/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/entities/pokemon/api/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/_app/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/entities/pokeball/model/probe.ts', 'export const now = () => new Date()'],
+  ['src/features/pokeball/model/probe.ts', 'export const random = () => Math.random()'],
+  ['src/features/pokeball/model/probe.ts', "export const log = () => console.log('x')"],
+  ['src/features/pokeball/model/probe.ts', "export const f = () => fetch('https://example.com')"],
   // src の外の層: ウィジェット
-  ['widgets/probe.tsx', load('@/infrastructure/http/httpClient')],
-  ['widgets/probe.tsx', load('@/di/composition/container')],
-  ['widgets/probe.tsx', load('@/di/registerUser')],
-  ['widgets/probe.tsx', load('@/presentation/components/themed-text')],
-  ['widgets/probe.tsx', load('@/domain/errors')],
+  ['widgets/probe.tsx', load('@/entities/pokeball/infrastructure')],
+  ['widgets/probe.tsx', load('@/_app/di/container')],
+  ['widgets/probe.tsx', load('@/features/register-user')],
+  ['widgets/probe.tsx', load('@/shared/ui')],
+  ['widgets/probe.tsx', load('@/entities/pokeball')],
+  ['widgets/probe.tsx', load('@/shared/config/theme')],
   ['widgets/probe.tsx', load('expo-sqlite')],
   ['widgets/probe.tsx', "export const f = () => fetch('https://example.com')"],
-  ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/infrastructure/http/httpClient'"],
-  ['src/presentation/probe.ts', load('../../widgets/MyWidget')],
-  // modules/: 画面側と domain は直接使えない。modules/ も domain や infrastructure に依存しない
-  ['src/presentation/probe.ts', load('../../modules/battery/src/BatteryModule')],
-  ['src/app/probe.tsx', load('@/../modules/battery/src/BatteryModule')],
-  ['src/domain/probe.ts', load('../../modules/battery/src/BatteryModule')],
-  ['modules/battery/src/probe.ts', load('@/domain/errors')],
-  ['modules/battery/src/probe.ts', load('@/infrastructure/http/httpClient')],
+  ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/entities/pokeball/infrastructure'"],
+  ['src/app/probe.tsx', load('../../widgets/MyWidget')],
+  ['src/entities/pokeball/api/probe.ts', load('../../../../widgets/MyWidget')],
+  // modules/: port の実装(infrastructure)からだけ使う。modules/ もアプリの層に依存しない
+  ['src/app/probe.tsx', load('../../modules/battery/src/BatteryModule')],
+  ['src/shared/device/probe.ts', load('../../../modules/battery/src/BatteryModule')],
+  ['src/entities/pokemon/model/probe.ts', load('../../../../modules/battery/src/BatteryModule')],
+  ['modules/battery/src/probe.ts', load('@/shared/api')],
   ['modules/battery/src/probe.ts', load('expo-sqlite')],
   // src の外の層: story と Storybook の設定
-  ['stories/settings/stories.tsx', load('@/infrastructure/http/httpClient')],
-  ['stories/settings/stories.tsx', load('@/di/composition/container')],
-  ['stories/settings/stories.tsx', load('../../src/di/composition/container')],
+  ['stories/settings/stories.tsx', load('@/entities/pokeball/infrastructure')],
+  ['stories/settings/stories.tsx', load('@/_app/di/container')],
+  ['stories/settings/stories.tsx', load('@/_app/RootLayout')],
+  ['stories/settings/stories.tsx', load('../../src/_app/di/container')],
+  ['stories/settings/stories.tsx', load('@/entities/pokemon/model/pokemon')],
   ['stories/settings/stories.tsx', load('../../__tests__/integration/support/renderApp')],
   ['stories/settings/stories.tsx', load('../../widgets/MyWidget')],
   ['stories/settings/stories.tsx', load('expo-sqlite')],
-  [
-    'stories/settings/stories.tsx',
-    "export type { PokeBallRepository } from '@/domain/pokeball/pokeBallRepository'",
-  ],
+  ['stories/settings/stories.tsx', "export type { PokeBallRepository } from '@/entities/pokeball'"],
   ['stories/settings/stories.tsx', "export const f = () => fetch('https://example.com')"],
-  ['.storybook/preview.tsx', load('@/infrastructure/http/httpClient')],
-  ['.storybook/preview.tsx', "// eslint-disable-next-line\nimport '@/di/composition/container'"],
+  ['.storybook/preview.tsx', load('@/shared/api/infrastructure')],
+  ['.storybook/preview.tsx', "// eslint-disable-next-line\nimport '@/_app/di/container'"],
 ]
 
 /** 型の情報を使う検査と、警告で済ませない検査。指定したルールで止まることを確かめる */
 const REJECTED_BY_RULE = [
   [
-    'src/presentation/probe.ts',
+    'src/shared/ui/probe.ts',
     'export const f = (p: () => Promise<void>) => {\n  p()\n}',
     '@typescript-eslint/no-floating-promises',
   ],
   // mutation の onSettled で invalidate の Promise を返し忘れた形
   [
-    'src/presentation/probe.ts',
+    'src/shared/ui/probe.ts',
     'export const onSettled = (invalidate: () => Promise<void>) => () => {\n  invalidate()\n}',
     '@typescript-eslint/no-floating-promises',
   ],
   [
-    'src/presentation/probe.ts',
+    'src/shared/ui/probe.ts',
     'export const f = (p: () => Promise<void>) => {\n  if (p()) return 1\n  return 0\n}',
     '@typescript-eslint/no-misused-promises',
   ],
+  ['src/shared/ui/probe.ts', 'export const value: any = 1', '@typescript-eslint/no-explicit-any'],
   [
-    'src/presentation/probe.ts',
-    'export const value: any = 1',
-    '@typescript-eslint/no-explicit-any',
-  ],
-  [
-    'src/presentation/probe.ts',
+    'src/shared/ui/probe.ts',
     '// @ts-ignore\nexport const value: number = "1"',
     '@typescript-eslint/ban-ts-comment',
   ],
   [
-    'src/presentation/probe.tsx',
+    'src/shared/ui/probe.tsx',
     "import { useEffect } from 'react'\n\nexport function useProbe(value: number) {\n  useEffect(() => {\n    console.log(value)\n  }, [])\n}",
     'react-hooks/exhaustive-deps',
   ],
 ]
 
 const ACCEPTED = [
-  ['src/domain/probe.ts', load('./errors')],
-  ['src/usecase/probe.ts', load('@/domain/errors')],
-  ['src/infrastructure/probe.ts', load('expo-sqlite')],
-  ['src/infrastructure/probe.ts', "export const f = () => fetch('https://example.com')"],
-  ['src/presentation/probe.ts', load('@/di/registerUser')],
+  // 上の層から下の層の公開 API
+  ['src/app/probe.tsx', load('@/features/pokeball')],
+  ['src/app/probe.tsx', load('@/entities/pokemon')],
+  ['src/app/probe.tsx', load('@/shared/ui')],
+  ['src/features/pokeball/api/probe.ts', load('@/entities/pokeball')],
+  ['src/features/pokeball/model/probe.ts', "import type { Analytics } from '@/shared/analytics'"],
+  ['src/entities/pokemon/api/probe.ts', load('@/shared/ui')],
+  ['src/shared/ui/probe.ts', load('@/shared/config')],
+  ['src/_app/probe.tsx', load('@/features/register-user')],
+  ['src/app/_layout.tsx', "export { default } from '@/_app/RootLayout'"],
+  // cross-import(@x)
   [
-    'src/presentation/probe.ts',
-    "export type { RegisterUser } from '@/usecase/user/registerUserUseCase'",
+    'src/entities/pokeball/model/probe.ts',
+    "import type { PokemonResource } from '@/entities/pokemon/@x/pokeball'",
   ],
+  // 同じ slice の中の相対パスと、segment の向き
+  ['src/entities/pokemon/api/probe.ts', load('../model/pokemon')],
+  ['src/entities/pokemon/ui/probe.tsx', load('../api/pokemonQueries')],
+  ['src/entities/pokemon/infrastructure/probe.ts', load('../model/pokemon')],
+  ['src/entities/pokemon/@x/probe.ts', load('../model/pokemon')],
+  ['src/entities/pokemon/index.ts', "export { usePokemonList } from './api/pokemonQueries'"],
+  ['src/entities/pokemon/infrastructure/index.ts', "export * from './pokemonRepository'"],
+  ['src/shared/api/endpoints/probe.ts', load('../generated/pokeapi')],
+  ['src/shared/api/infrastructure/probe.ts', load('../httpClient')],
+  // port の実装は組み立てで使う
+  ['src/_app/di/probe.ts', load('@/entities/pokeball/infrastructure')],
+  ['src/_app/di/probe.ts', load('@/shared/api/infrastructure')],
+  ['src/_app/di/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
+  // 書き込みできる port は、features の usecase が使う
   [
-    'src/presentation/probe.ts',
-    "export type { PokeBallReader } from '@/domain/pokeball/pokeBallRepository'",
+    'src/features/pokeball/model/probe.ts',
+    "import type { PokeBallRepository } from '@/entities/pokeball'",
   ],
-  ['src/app/_layout.tsx', load('@/di/composition/container')],
-  ['src/di/composition/probe.ts', load('@/infrastructure/http/httpClient')],
-  ['widgets/probe.tsx', load('@/constants/theme')],
-  ['widgets/probe.tsx', "export type { PokemonResource } from '@/domain/pokemon/pokemon'"],
+  ['src/app/probe.tsx', "import type { PokeBallReader } from '@/entities/pokeball'"],
+  // 外部ライブラリ
+  ['src/entities/pokemon/model/probe.ts', load('zod')],
+  ['src/shared/api/endpoints/probe.ts', load('zod')],
+  ['src/entities/pokeball/infrastructure/probe.ts', load('expo-sqlite')],
+  ['src/shared/auth/infrastructure/probe.ts', load('expo-sqlite/kv-store')],
+  ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
+  ['src/_app/probe.tsx', load('expo-splash-screen')],
+  // 通信と実行環境は infrastructure で使う
+  ['src/shared/api/infrastructure/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/entities/pokemon/api/probe.ts', 'export const now = () => new Date()'],
+  // src の外の層
+  ['widgets/probe.tsx', load('@/shared/config')],
+  ['widgets/probe.tsx', "export type { PokeBallSummary } from '@/entities/pokeball'"],
   ['widgets/probe.tsx', load('expo-widgets')],
-  ['src/infrastructure/probe.ts', load('../../widgets/MyWidget')],
-  ['src/infrastructure/probe.ts', load('../../modules/battery/src/BatteryModule')],
+  ['src/entities/pokeball/infrastructure/probe.ts', load('../../../../widgets/MyWidget')],
+  [
+    'src/shared/device/infrastructure/probe.ts',
+    load('../../../../modules/battery/src/BatteryModule'),
+  ],
   ['modules/battery/src/probe.ts', load('expo')],
   ['stories/settings/stories.tsx', load('@/app/(tabs)/settings')],
-  ['stories/settings/stories.tsx', load('@/di/composition/DependenciesProvider')],
-  ['stories/settings/stories.tsx', load('@/di/registerUser')],
+  ['stories/settings/stories.tsx', load('@/_app/di/DependenciesProvider')],
+  ['stories/settings/stories.tsx', load('@/shared/device')],
+  ['stories/settings/stories.tsx', load('@/features/pokeball')],
   ['stories/settings/stories.tsx', load('../support/fakes')],
   ['stories/settings/stories.tsx', load('../../__tests__/unit/support/fakes')],
-  [
-    'stories/settings/stories.tsx',
-    "export { createRegisterUserUseCase } from '@/usecase/user/registerUserUseCase'",
-  ],
-  [
-    'stories/settings/stories.tsx',
-    "export type { RegisterUser } from '@/usecase/user/registerUserUseCase'",
-  ],
   ['.storybook/main.ts', load('node:url')],
 ]
+
+/** 公開 API の入口(index.ts)がない slice や segment がないこと */
+function missingIndexes() {
+  const src = path.join(__dirname, '../../src')
+  const missing = []
+  const dirs = (dir) =>
+    fs.existsSync(dir)
+      ? fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory())
+      : []
+  for (const layer of ['shared', 'entities', 'features']) {
+    for (const unit of dirs(path.join(src, layer))) {
+      const unitDir = path.join(src, layer, unit.name)
+      if (!fs.existsSync(path.join(unitDir, 'index.ts'))) missing.push(`${layer}/${unit.name}`)
+      const infra = path.join(unitDir, 'infrastructure')
+      if (fs.existsSync(infra) && !fs.existsSync(path.join(infra, 'index.ts'))) {
+        missing.push(`${layer}/${unit.name}/infrastructure`)
+      }
+    }
+  }
+  return missing
+}
 
 describe('アーキテクチャのガードレール', () => {
   for (const [filePath, code] of REJECTED) {
@@ -256,4 +317,8 @@ describe('アーキテクチャのガードレール', () => {
       assert.deepEqual(await violations(filePath, code), [])
     })
   }
+
+  it('すべての slice と shared の segment に公開 API(index.ts)がある', () => {
+    assert.deepEqual(missingIndexes(), [])
+  })
 })

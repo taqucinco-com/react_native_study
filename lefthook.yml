@@ -13,7 +13,7 @@ pre-commit:
       glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
       run: npx eslint --no-warn-ignored {staged_files}
 
-# プロジェクト全体の型(3秒ほど)。
+# プロジェクト全体の型と、lint のルールが緩められていないこと(合わせて5秒ほど)。
 # jest(10〜25秒)は重いので CI に任せる
 pre-push:
   parallel: true
@@ -23,4 +23,5 @@ pre-push:
       run: |
         [ -f expo-env.d.ts ] || echo '/// <reference types="expo/types" />' > expo-env.d.ts
         npx tsc --noEmit
-    # test:architecture は、FSD への移行のあいだ外している(eslint-rules/architecture.js を書き直したら戻す)
+    - name: architecture
+      run: npm run test:architecture

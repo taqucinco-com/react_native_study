@@ -3,10 +3,27 @@ const { defineConfig } = require('eslint/config')
 const expoConfig = require('eslint-config-expo/flat')
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended')
 
+const architecture = require('./eslint-rules/architecture')
+
 const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 
-/** eslint-disable などのコメントでルールを外せないようにするフォルダ */
+/** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の describe */
 const LAYERED = '{src,modules,widgets,stories,.storybook}'
+
+/** port の実装(infrastructure の segment)。外部とのやり取りは、ここだけで行う */
+const INFRASTRUCTURE = `src/**/infrastructure/**/*.${SOURCE}`
+
+/** 業務ルールと手順(slice の model の segment)。実行環境に依存しない */
+const MODEL = `src/{entities,features}/*/model/**/*.${SOURCE}`
+
+/** 指定したフォルダで、グローバル経由の依存を禁止する */
+const restrictGlobals = (files, ignores, names, message) => ({
+  files,
+  ignores,
+  rules: { 'no-restricted-globals': ['error', ...names.map((name) => ({ name, message }))] },
+})
+
+const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'globalThis', 'window', 'global']
 
 module.exports = defineConfig([
   expoConfig,
@@ -51,11 +68,34 @@ module.exports = defineConfig([
     },
   },
 
-  // 設計の依存ルール(eslint-rules/architecture.js)は、FSD への移行のあいだ外している。
-  // 移行を終えたら、FSD 用に書き直して戻す
+  // ここから下はアーキテクチャ(FSD)のガードレール。__tests__/lint/ が効いていることを確かめる
   {
     files: [`${LAYERED}/**/*.${SOURCE}`],
     // eslint-disable などのコメントでは外せないようにする
     linterOptions: { noInlineConfig: true },
+    plugins: { local: { rules: { architecture } } },
+    // 依存の向き: _app → app(pages)→ features → entities → shared
+    rules: { 'local/architecture': 'error' },
+  },
+  restrictGlobals(
+    [`${LAYERED}/**/*.${SOURCE}`],
+    [INFRASTRUCTURE, MODEL],
+    NETWORK,
+    '通信は infrastructure の segment に置き、port を通して使う。',
+  ),
+  restrictGlobals(
+    [MODEL],
+    [],
+    [...NETWORK, 'console', 'crypto', 'Date', 'setTimeout', 'setInterval'],
+    '実行環境に依存する処理は port を通す。',
+  ),
+  {
+    files: [MODEL],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: '乱数は port を通す。' },
+      ],
+    },
   },
 ])

@@ -1,2 +1,2 @@
-export { expoUuidGenerator } from './expoUuidGenerator'
+export { expoUuidGenerator } from './uuidGenerator.impl'
 export { type UuidGenerator } from './uuidGenerator'

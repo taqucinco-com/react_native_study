@@ -4,19 +4,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import BallScreen from '@/app/(tabs)/ball'
-import { PokeBallReaderProvider } from '@/di/pokeBallReader'
-import { PokeBallUseCaseProvider } from '@/di/pokeBallUseCase'
-import { PokemonRepositoryProvider } from '@/di/pokemonRepository'
-import type { Analytics } from '@/domain/analytics/analytics'
-import type { PokeBallSummaryPublisher } from '@/domain/pokeball/pokeBallSummaryPublisher'
-import type { PokemonDetail, PokemonResource } from '@/domain/pokemon/pokemon'
-import type { PokemonRepository } from '@/domain/pokemon/pokemonRepository'
-import { pokeBallOptions } from '@/presentation/queries/pokeBallQueries'
-import { pokemonDetailOptions } from '@/presentation/queries/pokemonQueries'
-import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
-import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
+import {
+  PokeBallReaderProvider,
+  pokeBallOptions,
+  type PokeBallSummaryPublisher,
+} from '@/entities/pokeball'
+import {
+  PokemonRepositoryProvider,
+  pokemonDetailOptions,
+  type PokemonDetail,
+  type PokemonResource,
+  type PokemonRepository,
+} from '@/entities/pokemon'
+import { PokeBallCommandProvider, createPokeBallCommand } from '@/features/pokeball'
+import type { Analytics } from '@/shared/analytics'
+import { SnackbarProvider } from '@/shared/ui'
 
-import { createInMemoryPokeBallRepository } from '../../__tests__/unit/support/fakes'
+import { createInMemoryPokeBallRepository } from '../../__tests__/support/fakes'
 import dummyPokemon from '../support/dummy-pokemon.svg'
 
 // 画像はネットワークから読まず、手元のダミーに差し替える
@@ -44,7 +48,7 @@ const noopSummaryPublisher: PokeBallSummaryPublisher = { publish: async () => {}
 function BallStory({ captured }: { captured: PokemonDetail[] }) {
   const [repository] = useState(() => createInMemoryPokeBallRepository(captured.map(toResource)))
   const [pokeBall] = useState(() =>
-    createPokeBallUseCase(repository, noopAnalytics, noopSummaryPublisher),
+    createPokeBallCommand(repository, noopAnalytics, noopSummaryPublisher),
   )
   const [queryClient] = useState(() => {
     const client = new QueryClient()
@@ -61,9 +65,9 @@ function BallStory({ captured }: { captured: PokemonDetail[] }) {
       <SnackbarProvider>
         <PokemonRepositoryProvider value={pokemonRepository}>
           <PokeBallReaderProvider value={repository}>
-            <PokeBallUseCaseProvider value={pokeBall}>
+            <PokeBallCommandProvider value={pokeBall}>
               <BallScreen />
-            </PokeBallUseCaseProvider>
+            </PokeBallCommandProvider>
           </PokeBallReaderProvider>
         </PokemonRepositoryProvider>
       </SnackbarProvider>

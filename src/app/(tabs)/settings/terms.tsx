@@ -1,8 +1,8 @@
 import { ScrollView, StyleSheet } from 'react-native'
 
-import { Spacing } from '@/constants/theme'
-import { useTheme } from '@/hooks/use-theme'
-import { ThemedText } from '@/presentation/components/themed-text'
+import { Spacing } from '@/shared/config'
+import { useTheme } from '@/shared/lib'
+import { ThemedText } from '@/shared/ui'
 
 export default function TermsScreen() {
   const theme = useTheme()

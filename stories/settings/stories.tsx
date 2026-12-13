@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import SettingsScreen from '@/app/(tabs)/settings'
-import { BatteryReaderProvider } from '@/di/batteryReader'
+import { BatteryReaderProvider } from '@/shared/device'
 
 const batteryReader = { getLevel: async () => 80 }
 

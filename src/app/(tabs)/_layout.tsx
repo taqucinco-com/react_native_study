@@ -1,7 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs'
 
-import { Colors } from '@/constants/theme'
-import { useColorScheme } from '@/hooks/use-color-scheme'
+import { Colors } from '@/shared/config'
+import { useColorScheme } from '@/shared/lib'
 
 export default function TabLayout() {
   const scheme = useColorScheme()

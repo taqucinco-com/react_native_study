@@ -1,18 +1,12 @@
 import { Image } from 'expo-image'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
-import { Spacing } from '@/constants/theme'
-import { useTheme } from '@/hooks/use-theme'
-import { ErrorView } from '@/presentation/components/ErrorView'
-import { PokeBallButton } from '@/presentation/components/PokeBallButton'
-import { Skeleton } from '@/presentation/components/Skeleton'
-import { ThemedText } from '@/presentation/components/themed-text'
-import { ThemedView } from '@/presentation/components/themed-view'
-import {
-  useCapturedPokemons,
-  useReleasePokemonMutation,
-} from '@/presentation/queries/pokeBallQueries'
-import { usePokemonDetails } from '@/presentation/queries/pokemonQueries'
+import { useCapturedPokemons } from '@/entities/pokeball'
+import { usePokemonDetails } from '@/entities/pokemon'
+import { PokeBallButton, useReleasePokemonMutation } from '@/features/pokeball'
+import { Spacing } from '@/shared/config'
+import { useTheme } from '@/shared/lib'
+import { ErrorView, Skeleton, ThemedText, ThemedView } from '@/shared/ui'
 
 export default function BallScreen() {
   const theme = useTheme()

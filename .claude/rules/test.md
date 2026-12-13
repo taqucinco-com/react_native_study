@@ -1,12 +1,10 @@
 ---
 paths:
   - "__tests__/**/*"
-  - "src/domain/**/*"
-  - "src/usecase/**/*"
-  - "src/infrastructure/**/*"
-  - "src/presentation/queries/**/*"
+  - "src/entities/**/*"
+  - "src/features/**/*"
+  - "src/shared/**/*"
   - "src/app/**/*"
-  - "src/presentation/components/**/*"
   - "stories/**/*"
   - ".storybook/**/*"
   - "playwright.config.ts"
@@ -20,17 +18,18 @@ paths:
 
 ## 配置と実行
 
-- テストは種類ごとに `__tests__/{unit,integration,vrt,e2e,lint}/` に分ける。`lint/` はアーキテクチャのルールの確認で、`npm run test:architecture` で実行する(Jest の対象外)。
-- Jest のテストは、単体を `__tests__/unit/<層>/`、画面をまたぐ結合を `__tests__/integration/` に置き、ファイル名は `<対象>-test.ts(x)` にする。`src/app/` には置かない(ルートとして登録される)。
-- 偽物と fixture は `__tests__/unit/support/` に置き、結合テストでも使う。結合テストだけの補助は `__tests__/integration/support/` に置く(Jest の対象は `*-test.ts(x)` だけ)。
-- 実行は `npx jest`(単体と結合の両方)。片方だけは `npx jest __tests__/unit`、`npx jest __tests__/integration`。jest-expo を使い、`@/` は `package.json` の `moduleNameMapper` で解決する。
+- 単体テストは、対象のコードの隣に `<対象>.test.ts(x)` として置く(コロケーション。例: `src/entities/pokeball/model/pokeBall.ts` と `pokeBall.test.ts`)。実装のテストは `<名前>.impl.test.ts`。
+- **`src/app/` の下にはテストを置かない。** Expo Router は `src/app/` の下のファイルをすべてルートとして登録するので、`ball.test.tsx` も `/ball.test` というルートになる(Expo の公式ドキュメントも、テストを app の外に置くよう求めている)。画面のテストは結合テストとして `__tests__/integration/` に置く。
+- ほかのテストは種類ごとに `__tests__/{integration,vrt,e2e,lint}/` に分ける。`lint/` はアーキテクチャのルールの確認で、`npm run test:architecture` で実行する(Jest の対象外)。結合テストのファイル名は `<対象>-test.ts(x)`。
+- 偽物と fixture は `__tests__/support/` に置き、単体テスト、結合テスト、story から使う。結合テストだけの補助は `__tests__/integration/support/` に置く。
+- 実行は `npx jest`(単体と結合の両方)。片方だけは `npx jest src`、`npx jest __tests__/integration`。jest-expo を使い、`@/` は `package.json` の `moduleNameMapper` で解決する。
 
 ## 層ごとの方針
 
 | 対象 | 方法 |
 |---|---|
-| domain、usecase | 偽の port(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
-| infrastructure | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
+| entities の `model/`(業務ルール)と features の command | 偽物(`createInMemoryPokeBallRepository` など)を引数で渡す。React は使わない |
+| 保存や通信の実装(entities の `api/` と shared) | 偽の `HttpClient`、`fetch`、DB(`support/fakeDatabase.ts`)を渡す。応答の変換、検証の失敗、エラーの包み方、SQL の値の渡し方、開き直しを確かめる |
 | query と mutation のフック | `renderHook` に、使う依存の Provider だけを包んだ wrapper を渡す |
 | 画面の操作と遷移 | 結合テスト(下の節) |
 | 画面の見た目(レイアウトの差分) | VRT(下の節) |
@@ -38,7 +37,7 @@ paths:
 | 端末固有の見た目 | 端末で確認する |
 
 - `jest.mock` でモジュールを差し替えず、DI で偽物を渡す。`jest.fn()` は呼び出しの確認に使う。
-- 時刻や UUID のように実行ごとに変わる値は、port の偽物で固定する。
+- 時刻や UUID のように実行ごとに変わる値は、偽物を渡して固定する。
 
 ## フックのテスト
 
@@ -51,7 +50,8 @@ paths:
 - 業務ルール(上限、重複、冪等性)は境界値を含めて書く。
 - 並行実行で壊れる処理(上限チェック、登録)は、同時に呼ぶテストを書く。
 - 失敗時に「何が残り、何が通知されるか」を書く。成功する経路だけで終わらせない。
-- 新しい usecase と query の振る舞いを追加したら、テストも追加する。
+- 新しい command と query の振る舞いを追加したら、テストも追加する。
+- 単体テストは slice の内部のファイルを直接 import してよい。テストのファイル(`*.test.ts(x)`)は、層のルールと純粋さのルールの対象外(`eslint.config.js`)。偽物と fixture(`__tests__/support/`)と結合テストの補助は、画面側と同じく公開 API から import する(story からも使うため)。
 
 ## カバレッジ
 
@@ -62,7 +62,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 ```
 
 - 計測対象は `package.json` の `jest.collectCoverageFrom`。外すのは、実装を組み立てるファイル、端末の機能に直接依存する画面側のファイル、web 専用のファイル(`*.web.ts(x)`)だけ。数値を上げるために外さない。web 専用のファイルは、ローカルの開発用で本番のアプリでは使わないので外す(判断は人が行った)。
-- `src/infrastructure/` は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`expoUuidGenerator.ts`、`kvUserIdStore.ts`)は、未実行のまま数える。
+- 保存や通信の実装(entities の `api/` と shared)は対象に含める。フォルダ単位(`**`)では外さない(テストできる処理や、あとから足すファイルまで外れる)。端末の機能を呼ぶだけの薄いファイル(`uuidGenerator.impl.ts` など)は、未実行のまま数える。端末の機能を引数で受け取れる形(`createKvUserIdStore(storage)` など)にすれば、偽物を渡してテストできる。
 - 型定義(`.d.ts`)、`__tests__/`、`__mocks__/`、テストの名前のファイルは、`src/` に置かれても外す。生成ファイルは `src/**/generated/` に置く。この場所は、カバレッジと書式(Prettier)の対象外で、アーキテクチャのルールは適用する。
 - 外すファイルは E2E か端末で確かめる。テストできる処理は、そのファイルに混ぜない。
 - 比較は `scripts/coverage.js` が行う。合計の行、分岐、関数のどれかが 2 ポイント以上下がると警告する(失敗にはしない)。Istanbul の「文」は、行とほぼ同じ指標なので数えない。base も作業ツリーの計測対象の設定で測る。
@@ -78,7 +78,7 @@ npm run coverage:diff -- --base origin/<ブランチ>
 `expo-router/testing-library` で `src/app/` のルートを Jest 上に描画して操作する。E2E は時間がかかるので、端末がなくても確かめられる操作はここに書く。
 
 - `__tests__/integration/support/renderApp.tsx` の `renderApp(<URL>)` で描画する。依存を組み立てるルートの `_layout` だけを差し替えるので、そのファイルの変更はテストされない。
-- API、SQLite、Analytics など外部に依存するものは、すべて偽の port にする。usecase は本物を組み立てる。依存を足したら `renderApp.tsx` の偽の Container にも足す。
+- API、SQLite、Analytics など外部に依存するものは、すべて偽物にする。command は本物を組み立てる。依存を足したら `renderApp.tsx` の偽の Container にも足す。
 - タブはネイティブの UI なので、タップせず、目的のタブの URL から始める。タブの操作は E2E で確かめる。
 - すべてのタブが描画されるので、開かないタブの依存も必要になる。
 - 操作は `userEvent.setup({ advanceTimers: jest.advanceTimersByTime })` で行う(`renderRouter` は偽のタイマーを使う)。
@@ -124,7 +124,7 @@ npm run storybook                    # ブラウザで story を確認(Docker �
 ### story を書くとき
 
 - 画面と、画面が間接的に import するものは、web で描画できる必要がある。
-  - データや端末の機能は、`DependenciesProvider` などで偽物を渡す。`src/di/composition/container.ts` を import しない(`expo-sqlite` が web のビルドに失敗する)。
+  - データや端末の機能は、`DependenciesProvider` などで偽物を渡す。`src/_app/di/container.ts` を import しない(`expo-sqlite` が web のビルドに失敗する)。
   - 実行環境が要る API は `.storybook/main.ts` の alias で差し替える。`expo-router` の代替は `.storybook/mocks/expo-router.tsx` で、使う API が増えたら足す。
 - データは固定する。ネットワークの画像やフォント、現在時刻、乱数に依存させない。
 
@@ -169,7 +169,9 @@ maestro check-syntax __tests__/e2e/settings_terms.yaml  # 構文の確認(端末
 
 ### CI(GitHub Actions)
 
-どちらも手動実行(`workflow_dispatch`)。ワークフローのファイルが `main` にないと、起動できない。
+- `android_emulator_e2e_test.yml` は、PR が `main` にマージされたとき(`main` への push)に動く。手動でも実行できる(`workflow_dispatch`)。`main` はルールセットで PR を必須にしているので、`main` への push はマージにあたる。マージを止めるチェックではないので、失敗したら後から直す。
+- `android_emulator_dry_run.yml` は手動実行だけ。
+- 手動実行は、ワークフローのファイルが `main` にないと起動できない。
 
 | ファイル | 内容 |
 |---|---|

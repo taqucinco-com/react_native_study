@@ -1,17 +1,11 @@
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import { Spacing } from '@/constants/theme'
-import type { PokemonResource } from '@/domain/pokemon/pokemon'
-import { useTheme } from '@/hooks/use-theme'
-import { ErrorView } from '@/presentation/components/ErrorView'
-import { PokeBallButton } from '@/presentation/components/PokeBallButton'
-import { Skeleton } from '@/presentation/components/Skeleton'
-import { ThemedText } from '@/presentation/components/themed-text'
-import {
-  useCapturedPokemons,
-  useTogglePokeBallMutation,
-} from '@/presentation/queries/pokeBallQueries'
-import { usePokemonList, useRefreshPokemonList } from '@/presentation/queries/pokemonQueries'
+import { useCapturedPokemons } from '@/entities/pokeball'
+import { type PokemonResource, usePokemonList, useRefreshPokemonList } from '@/entities/pokemon'
+import { PokeBallButton, useTogglePokeBallMutation } from '@/features/pokeball'
+import { Spacing } from '@/shared/config'
+import { useTheme } from '@/shared/lib'
+import { ErrorView, Skeleton, ThemedText } from '@/shared/ui'
 
 export default function HomeScreen() {
   const theme = useTheme()

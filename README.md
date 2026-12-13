@@ -139,6 +139,20 @@ Playwrightで画面を撮り、比較をしています。
 npx expo-router-sitemap
 ```
 
+## interface を使いたいとき
+
+オブジェクトの型は `type` で書く(`.claude/rules/style.md`)。`src/` で `interface` を書くと、lint(`@typescript-eslint/consistent-type-definitions`)のエラーになる。
+
+`src/` では `eslint-disable` のコメントが効かない(AI がコメントでルールを外せないようにするため)。ライブラリの型を宣言の結合で拡張するときなど、`interface` が本当に必要なときは、`eslint.config.js` の `INTERFACE_ALLOWED` にファイルを足し、理由をコメントで書く。
+
+```js
+const INTERFACE_ALLOWED = [
+  'src/shared/lib/someLibrary.d.ts', // ○○の型を宣言の結合で拡張するため
+]
+```
+
+`eslint.config.js` はガードレールのファイルなので、変えた PR には CI の `guardrail-notice` が警告を出す。レビューで理由を確かめる。生成物(`src/**/generated/`)は、もともと対象外。
+
 ## Expo Go でブレークポイントを置いてデバッグする(React Native DevTools)
 
 1. `npx expo start --go` で起動し、Expo Go でアプリを開く。

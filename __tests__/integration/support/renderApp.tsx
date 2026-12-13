@@ -2,20 +2,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 
-import { DependenciesProvider } from '@/di/composition/DependenciesProvider'
-import type { Container } from '@/di/composition/types'
-import { SnackbarProvider } from '@/presentation/stores/snackbarStore'
-import { createPokeBallUseCase } from '@/usecase/pokeball/pokeBallUseCase'
-import { createSyncPokeBallWidgetUseCase } from '@/usecase/pokeball/syncPokeBallWidgetUseCase'
+import { DependenciesProvider } from '@/_app/di/DependenciesProvider'
+import type { Container } from '@/_app/di/types'
+import { createPokeBallCommand } from '@/features/pokeball'
+import { createSyncPokeBallWidgetCommand } from '@/_app/screen-widget'
+import { SnackbarProvider } from '@/shared/ui'
 
 import {
   createFakeAnalytics,
   createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   fakePokemonRepository,
-} from '../../unit/support/fakes'
+} from '../../support/fakes'
 
-/** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、usecase は本物を組み立てる */
+/** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、command は本物を組み立てる */
 function createFakeContainer(): Container {
   const repository = createInMemoryPokeBallRepository()
   const summaryPublisher = createFakeSummaryPublisher()
@@ -23,8 +23,8 @@ function createFakeContainer(): Container {
     pokemonRepository: fakePokemonRepository,
     pokeBallReader: repository,
     batteryReader: { getLevel: async () => null },
-    pokeBall: createPokeBallUseCase(repository, createFakeAnalytics(), summaryPublisher),
-    syncPokeBallWidget: createSyncPokeBallWidgetUseCase(repository, summaryPublisher),
+    pokeBall: createPokeBallCommand(repository, createFakeAnalytics(), summaryPublisher),
+    syncPokeBallWidget: createSyncPokeBallWidgetCommand(repository, summaryPublisher),
     registerUser: async () => ({ status: 'alreadyRegistered', userId: 'test-user' }),
   }
 }

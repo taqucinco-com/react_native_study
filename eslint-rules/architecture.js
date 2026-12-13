@@ -1,101 +1,124 @@
 /**
- * レイヤーの依存を検査するローカルルール。
+ * FSD(Feature-Sliced Design)の依存を検査するローカルルール。
  *
  * 禁止する相手を並べるのではなく、許可した相手だけを通す。表にないフォルダやライブラリが
  * 増えたときに、黙って通らないようにするため。
- * 規則の説明は `.claude/rules/layered-architecture.md`。
+ * 規則の説明は `.claude/rules/architecture.md`(一覧は「lint での強制」の節)、仕組みは `.claude/rules/guardrail.md`。
  */
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..')
 
-/** 実装の詳細なので、infrastructure(と組み立て)だけが使うライブラリ */
-const INFRASTRUCTURE_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
+/** 層の順序。数が大きい層は、小さい層だけを import できる */
+const RANK = { shared: 1, entities: 2, features: 3, pages: 4, _app: 5 }
+
+/** slice を持つ層 */
+const SLICED = ['entities', 'features']
 
 /**
- * layers: import してよい層。typeOnly: 型だけ import してよい層。
- * packages: 'none' は外部ライブラリを使えない。'ui' は INFRASTRUCTURE_PACKAGES 以外。'any' はすべて。
- * except: layers に含めた層のうち、使えないモジュール(src からのパス、拡張子なし)。
+ * slice の中の segment と、同じ slice の中で import してよい segment。
+ * entities の model は業務ルールを持つ純粋なコード。features の model は、操作(command)と、それを
+ * 画面から使うためのフック(mutation、受け口)。api は backend や端末とのやり取り(query、
+ * 保存や通信の実装、DTO の変換)。
  */
-const POLICIES = {
-  domain: { layers: ['domain'], packages: 'none' },
-  usecase: { layers: ['usecase', 'domain'], packages: 'none' },
-  // ウィジェットの表示を更新する処理も、port の実装として infrastructure に置く
-  // ローカルの Expo モジュール(modules/)も、port の実装から使う
-  infrastructure: { layers: ['infrastructure', 'domain', 'widgets', 'modules'], packages: 'any' },
-  // 依存の受け口
-  di: { layers: ['di'], typeOnly: ['domain', 'usecase'], packages: 'ui' },
-  composition: {
-    layers: ['composition', 'di', 'domain', 'usecase', 'infrastructure'],
-    packages: 'any',
-  },
-  presentation: {
-    layers: ['presentation', 'di', 'domain', 'shared', 'assets'],
-    typeOnly: ['usecase'],
-    packages: 'ui',
-  },
-  app: {
-    layers: ['presentation', 'di', 'domain', 'shared', 'assets'],
-    typeOnly: ['usecase'],
-    packages: 'ui',
-  },
-  // 層に依存しない見た目の共通部分(constants、hooks)
-  shared: { layers: ['shared', 'assets'], packages: 'ui' },
-  // ローカルの Expo モジュール(modules/)の JS 側。ネイティブの関数を公開するだけで、アプリの層に依存しない
-  modules: { layers: ['modules'], packages: 'ui' },
-  // 端末のウィジェットの見た目(widgets/)。アプリとは別の環境で描くので、DI と画面の部品は使わない
-  widgets: { layers: ['widgets', 'shared', 'assets'], typeOnly: ['domain'], packages: 'ui' },
-  // story と Storybook の設定(stories/、.storybook/)。結合テストの renderApp と同じく、偽物から
-  // usecase を組み立てて画面に渡す。__tests__/unit/support の偽物も使えるが、jest.fn() を使うもの
-  // (createFakeAnalytics など)は web のビルドで動かないので、その代わりは stories/ に置く
-  stories: {
-    layers: [
-      'stories',
-      'app',
-      'presentation',
-      'di',
-      'composition',
-      'usecase',
-      'domain',
-      'shared',
-      'assets',
-      'testSupport',
-    ],
-    // 本物の実装を組み立てる。expo-sqlite などが web のビルドに失敗する
-    except: ['di/composition/container'],
-    packages: 'ui',
-  },
+const SEGMENTS = {
+  model: ['model', 'lib', 'config'],
+  api: ['model', 'api', 'lib', 'config'],
+  ui: ['model', 'api', 'ui', 'lib', 'config'],
+  lib: ['lib', 'config'],
+  config: ['config'],
+  '@x': ['model'],
 }
+
+/**
+ * cross-import(@x)を置ける層。FSD の公式も entities に限り、最後の手段としている。
+ * features どうしの依存は、@x ではなく、下の層に移すか、slice を統合して解く。
+ */
+const CROSS_IMPORT_LAYERS = ['entities']
+
+/**
+ * api segment を置ける層。features は「何をするか(動詞)」の層なので、backend とのやり取りは持たず、
+ * 対象(名詞)である entities の api を使う。
+ */
+const API_SEGMENT_LAYERS = ['entities']
+
+/** 純粋に保つ command のファイル(`<名前>Command.ts`)。features の model と _app に置く */
+const COMMAND_FILE = /Command\.tsx?$/
+
+/**
+ * 実装のファイル(契約と対の名前に .impl を付ける。例: uuidGenerator.ts と uuidGenerator.impl.ts)。
+ * プラットフォーム別は .impl の後ろに付ける(batteryReader.impl.web.ts)。
+ */
+const IMPL_FILE = /\.impl(\.(ios|android|web))?$/
+
+/** 実装(.impl)を import してよい場所。組み立てだけが実装を作り、受け口から渡す */
+const COMPOSITION_ROOT = 'src/_app/di/'
+
+/** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
+const EXTERNAL_IO_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
+
+/** EXTERNAL_IO_PACKAGES の例外。architecture.md の「Domain の定義」で zod を認めている */
+const PACKAGE_EXCEPTIONS = [
+  { where: (u) => u.layer === 'entities' && u.segment === 'model', packages: ['zod'] },
+]
+
+/** 書き込みができる型(公開 API と名前)。使えるのは features(command)と _app(組み立て)だけ */
+const WRITE_ACCESS = { 'src/entities/pokeball': ['PokeBallRepository'] }
+const WRITE_ACCESS_USERS = ['features', '_app']
 
 /** 組み立てを使ってよいのは、ルートの layout だけ */
 const ROOT_LAYOUT = 'src/app/_layout.tsx'
 
-/** 書き込みができる port。画面側は読み取り用の port と usecase を使う */
-const WRITE_PORTS = { 'domain/pokeball/pokeBallRepository': ['PokeBallRepository'] }
-const READ_ONLY_LAYERS = ['app', 'presentation', 'di', 'shared', 'widgets', 'modules', 'stories']
-
 const toPosix = (file) => file.split(path.sep).join('/')
 
-/** プロジェクトのルートからの相対パスが、どの層かを返す。どれでもなければ null */
-function layerOf(file) {
-  const [top, first, second] = file.split('/')
-  if (top === 'assets') return 'assets'
-  if (top === 'widgets') return 'widgets'
-  if (top === 'modules') return 'modules'
-  if (top === 'stories' || top === '.storybook') return 'stories'
+/** 拡張子と、末尾の /index を外したモジュールのパス */
+const moduleOf = (file) => file.replace(/\.(d\.ts|ts|tsx|js|jsx)$/, '').replace(/\/index$/, '')
+
+/**
+ * プロジェクトのルートからの相対パス(拡張子なし)を、層と slice に分ける。どの層でもなければ null。
+ * unit は公開 API の単位(slice か、shared の segment)。segment は unit の中の最初のフォルダ。
+ */
+function describe(file) {
+  const parts = moduleOf(file).split('/')
+  const [top, first, second, third] = parts
+  if (top === 'assets') return { layer: 'assets' }
+  if (top === 'widgets') return { layer: 'widgets' }
+  if (top === 'modules') return { layer: 'modules' }
+  if (top === 'stories' || top === '.storybook') return { layer: 'stories' }
   // テストの偽物。lint の対象ではなく、stories から使われる側としてだけ現れる
-  if (top === '__tests__' && first === 'unit' && second === 'support') return 'testSupport'
-  if (top !== 'src' || !first) return null
-  if (first === 'di') return second?.split('.')[0] === 'composition' ? 'composition' : 'di'
-  if (first === 'constants' || first === 'hooks' || first === 'global.css') return 'shared'
-  // src の直下のフォルダ名と一致しても、src の外や別名の層にはしない
-  const outside = ['composition', 'shared', 'widgets', 'modules', 'stories']
-  return Object.hasOwn(POLICIES, first) && !outside.includes(first) ? first : null
+  if (top === '__tests__' && first === 'support') return { layer: 'testSupport' }
+  if (top !== 'src') return null
+  if (first === '_app' && second) return { layer: '_app' }
+  if (first === 'app' && second) return { layer: 'pages' }
+  if (first === 'shared' || SLICED.includes(first)) {
+    if (!second) return null
+    const unit = `${first}/${second}`
+    if (SLICED.includes(first)) {
+      if (third === undefined) return { layer: first, unit, slice: second, entry: 'public' }
+      if (!Object.hasOwn(SEGMENTS, third)) return null
+      if (third === '@x' && !CROSS_IMPORT_LAYERS.includes(first)) return null
+      if (third === 'api' && !API_SEGMENT_LAYERS.includes(first)) return null
+      return {
+        layer: first,
+        unit,
+        slice: second,
+        segment: third,
+        entry: null,
+        rest: parts.slice(4),
+      }
+    }
+    if (third === undefined) return { layer: 'shared', unit, entry: 'public' }
+    return { layer: 'shared', unit, segment: third, entry: null }
+  }
+  return null
 }
 
 /** import の指定を、プロジェクト内のパスにする。外部ライブラリは null */
 function resolveLocal(specifier, file) {
-  if (specifier.startsWith('@/assets/')) return path.posix.normalize(specifier.slice(2))
+  // src の外を指す別名(tsconfig.json の paths)。@/ より先に読み替える
+  if (specifier.startsWith('@/assets/') || specifier.startsWith('@/modules/')) {
+    return path.posix.normalize(specifier.slice(2))
+  }
   if (specifier.startsWith('@/')) return path.posix.normalize(`src/${specifier.slice(2)}`)
   if (specifier.startsWith('.')) return path.posix.join(path.posix.dirname(file), specifier)
   if (specifier.startsWith('/')) return toPosix(path.relative(ROOT, specifier))
@@ -122,32 +145,129 @@ const importedNames = (node) => {
   })
 }
 
+/** 外部ライブラリの扱い。'none' は使えない、'ui' は EXTERNAL_IO_PACKAGES 以外、'any' はすべて */
+function packagePolicy(from, file) {
+  // command は、どの層に置いても純粋に保つ
+  if (from.layer === '_app' && COMMAND_FILE.test(file)) return 'none'
+  if (from.layer === '_app' || from.layer === 'shared') return 'any'
+  if (SLICED.includes(from.layer) && from.segment === 'api') return 'any'
+  // 純粋に保つのは、entities の model(業務ルール)と features の command
+  if (from.layer === 'entities' && from.segment === 'model') return 'none'
+  if (from.layer === 'features' && from.segment === 'model' && COMMAND_FILE.test(file)) {
+    return 'none'
+  }
+  return 'ui'
+}
+
+const allowedPackage = (from, specifier) =>
+  PACKAGE_EXCEPTIONS.some(
+    ({ where, packages }) =>
+      where(from) && packages.some((n) => specifier === n || specifier.startsWith(`${n}/`)),
+  )
+
 module.exports = {
   meta: {
     type: 'problem',
     schema: [],
     messages: {
       unknownLayer:
-        'どの層にも属さないファイルです。eslint-rules/architecture.js に層を定義してください。',
-      layer: '{{from}} は {{to}} に依存できません: {{specifier}}',
+        'どの層にも属さないファイルです。FSD の層(_app、app、features、entities、shared)と segment に置いてください。',
+      layer: '{{from}} は {{to}} に依存できません(上の層から下の層へだけ): {{specifier}}',
+      crossSlice:
+        '同じ層のほかの slice は import できません。ID で参照するか、@x(cross-import)を使ってください: {{specifier}}',
+      crossImport: '@x/{{name}} は、{{layer}}/{{name}} からだけ使えます: {{specifier}}',
+      crossImportContent:
+        "@x に書けるのは、同じ slice の model の型の再公開(export type { X } from '../model/x')だけです。定義は model に置き、値が要るなら slice の境界を見直してください。",
+      publicApi:
+        'slice(shared は segment)の外からは公開 API(index.ts)だけを import してください。内部のファイルを直接指定しています: {{specifier}}',
+      selfAlias:
+        '同じ slice の中は相対パスで import してください(@/ や自分の index.ts を通すと循環します): {{specifier}}',
+      segment: '{{segment}} は、同じ slice の {{target}} に依存できません: {{specifier}}',
       typeOnly: '{{from}} は {{to}} の型だけを import できます(import type): {{specifier}}',
       package:
-        '{{from}} は外部ライブラリを使えません。port の向こう側に置いてください: {{specifier}}',
-      infrastructurePackage:
-        '{{specifier}} は infrastructure だけが使います。port を通してください。',
-      writePort: '{{from}} は書き込みできる port を使えません。usecase を通してください: {{name}}',
-      except: '{{from}} は {{specifier}} を使えません。',
+        'entities の model と command(`<名前>Command.ts`)は外部ライブラリを使えません。外部とのやり取りは entities の api segment か shared に置き、引数で受け取ってください: {{specifier}}',
+      externalPackage: '{{specifier}} は shared と entities の api segment だけが使います。',
+      writeAccess:
+        '{{from}} は書き込みできる型を使えません。features の command を通してください: {{name}}',
+      implementation:
+        '実装(.impl)は組み立て(src/_app/di)だけが import できます。契約の型を使い、実装は受け口から受け取ってください: {{specifier}}',
+      implementationInternal:
+        '.impl は、同じ slice(shared は segment)のほかの .impl からだけ使えます。index.ts から再公開せず、組み立てが直接 import します: {{specifier}}',
       dynamic: '依存を検査できないので、import と require の指定は文字列で直接書いてください。',
     },
   },
 
   create(context) {
     const file = toPosix(path.relative(ROOT, context.filename))
-    const from = layerOf(file)
-    if (!from) {
+    const from = describe(file)
+    // 公開 API の入口に当たるパスは、index.ts でなければならない(src/entities/pokemon.ts などを防ぐ)
+    const misplacedEntry = from?.entry && !/\/index\.[jt]sx?$/.test(file)
+    if (!from || misplacedEntry || from.layer === 'assets' || from.layer === 'testSupport') {
       return { Program: (node) => context.report({ node, messageId: 'unknownLayer' }) }
     }
-    const policy = POLICIES[from]
+    // ルートの layout は、アプリのエントリーとして _app を使える
+    const fromRank = file === ROOT_LAYOUT ? RANK._app : RANK[from.layer]
+
+    function checkPackage(specifier, report) {
+      const policy = packagePolicy(from, file)
+      if (policy === 'any' || allowedPackage(from, specifier)) return
+      if (policy === 'none') return report('package')
+      if (EXTERNAL_IO_PACKAGES.some((n) => specifier === n || specifier.startsWith(`${n}/`))) {
+        report('externalPackage')
+      }
+    }
+
+    /** src の FSD の層どうし */
+    function checkLayers(node, local, to, report) {
+      const toRank = RANK[to.layer]
+      if (from.unit && from.unit === to.unit) {
+        // 同じ slice(shared は同じ segment)の中
+        if (!report.relative || to.entry === 'public') return report('selfAlias')
+        if (SLICED.includes(from.layer)) {
+          if (to.segment === '@x')
+            return report('segment', { segment: from.segment ?? 'index.ts', target: '@x' })
+          const allowed = from.segment ? SEGMENTS[from.segment] : Object.keys(SEGMENTS)
+          const target = to.segment
+          if (!allowed.includes(target)) {
+            report('segment', { segment: from.segment ?? 'index.ts', target })
+          }
+        }
+        return
+      }
+
+      if (from.layer === to.layer && SLICED.includes(from.layer)) {
+        // 同じ層のほかの slice は、相手の @x/<自分の slice> だけ
+        if (to.segment === '@x') {
+          const name = to.rest?.[0]
+          if (name !== from.slice || to.rest.length !== 1) {
+            report('crossImport', { name, layer: to.layer })
+          }
+          return
+        }
+        return report('crossSlice')
+      }
+      if (from.layer === to.layer && from.layer === 'pages')
+        return report('layer', { to: to.layer })
+      if (from.layer !== to.layer && !(toRank < fromRank)) {
+        return report('layer', { to: to.layer })
+      }
+
+      // ほかの unit からは、公開 API(index.ts)だけ
+      if (to.layer === 'shared' || SLICED.includes(to.layer)) {
+        if (to.segment === '@x')
+          return report('crossImport', { name: to.rest?.[0], layer: to.layer })
+        if (!to.entry) return report('publicApi')
+      }
+
+      // 書き込みできる型
+      const names = WRITE_ACCESS[moduleOf(local)]
+      if (names && !WRITE_ACCESS_USERS.includes(from.layer)) {
+        const imported = importedNames(node)
+        for (const name of names.filter((n) => !imported || imported.includes(n))) {
+          report('writeAccess', { name })
+        }
+      }
+    }
 
     function check(node, source) {
       if (source?.type !== 'Literal' || typeof source.value !== 'string') {
@@ -156,37 +276,106 @@ module.exports = {
       }
       const specifier = source.value
       const report = (messageId, data) =>
-        context.report({ node: source, messageId, data: { from, specifier, ...data } })
+        context.report({ node: source, messageId, data: { from: from.layer, specifier, ...data } })
+      report.relative = specifier.startsWith('.')
 
       const local = resolveLocal(specifier, file)
-      if (local === null) {
-        if (policy.packages === 'none') report('package')
-        else if (
-          policy.packages === 'ui' &&
-          INFRASTRUCTURE_PACKAGES.some((n) => specifier === n || specifier.startsWith(`${n}/`))
-        ) {
-          report('infrastructurePackage')
+      if (local === null) return checkPackage(specifier, report)
+
+      const to = describe(local)
+      if (!to) return report('layer', { to: local })
+
+      // 実装(.impl)は公開 API に出さず、組み立てだけが直接 import する(画面やフックで作ると、
+      // テストで偽物に差し替えられない)
+      if (IMPL_FILE.test(moduleOf(local))) {
+        if (file.startsWith(COMPOSITION_ROOT)) return
+        const sameUnit = from.unit !== undefined && from.unit === to.unit
+        if (!sameUnit) return report('implementation')
+        if (!IMPL_FILE.test(moduleOf(file))) return report('implementationInternal')
+      }
+
+      // src の外の層
+      if (from.layer === 'widgets') {
+        if (['widgets', 'assets'].includes(to.layer)) return
+        if (['shared/config', 'shared/lib'].includes(to.unit) && to.entry === 'public') return
+        if (to.layer === 'entities' && to.entry === 'public') {
+          if (!isTypeOnly(node)) report('typeOnly', { to: to.layer })
+          return
+        }
+        return report('layer', { to: to.unit ?? to.layer })
+      }
+      if (from.layer === 'modules') {
+        if (to.layer !== 'modules') report('layer', { to: to.layer })
+        return
+      }
+      if (to.layer === 'widgets') {
+        // 端末のホーム画面のウィジェットは、アプリ全体の仕組み(_app/screen-widget)か、
+        // slice の ui segment から表示を更新する
+        if (from.layer !== '_app' && !(SLICED.includes(from.layer) && from.segment === 'ui')) {
+          report('layer', { to: to.layer })
+        }
+        return
+      }
+      if (to.layer === 'modules') {
+        // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)と slice の api segment から使う
+        const byApi = SLICED.includes(from.layer) && from.segment === 'api'
+        if (!byApi && from.layer !== 'shared') report('layer', { to: to.layer })
+        return
+      }
+      if (to.layer === 'assets') {
+        if (from.segment === 'model') report('layer', { to: to.layer })
+        return
+      }
+      if (to.layer === 'testSupport' || to.layer === 'stories') {
+        if (from.layer !== 'stories') report('layer', { to: to.layer })
+        return
+      }
+
+      if (from.layer === 'stories') {
+        // story は偽物から組み立てて画面に渡すので、アプリの組み立て(_app)は使わない
+        if (to.layer === '_app') return report('layer', { to: to.layer })
+        if (to.layer === 'pages') return
+        if (to.segment === '@x' || !to.entry) return report('publicApi')
+        const names = WRITE_ACCESS[moduleOf(local)]
+        if (names) {
+          const imported = importedNames(node)
+          for (const name of names.filter((n) => !imported || imported.includes(n))) {
+            report('writeAccess', { name })
+          }
         }
         return
       }
 
-      const to = layerOf(local)
-      const allowed = policy.layers.includes(to) || (file === ROOT_LAYOUT && to === 'composition')
-      if (!allowed) {
-        if (!policy.typeOnly?.includes(to)) report('layer', { to: to ?? local })
-        else if (!isTypeOnly(node)) report('typeOnly', { to })
+      if (to.layer === '_app') {
+        if (from.layer !== '_app' && file !== ROOT_LAYOUT) report('layer', { to: to.layer })
+        return
       }
+      if (to.layer === 'pages') {
+        // ルートは story からだけ使う。ほかのルートや下の層からは import しない
+        return report('layer', { to: to.layer })
+      }
+      checkLayers(node, local, to, report)
+    }
 
-      const module = local.replace(/^src\//, '').replace(/\.tsx?$/, '')
-      if (policy.except?.includes(module)) report('except')
-      if (READ_ONLY_LAYERS.includes(from) && Object.hasOwn(WRITE_PORTS, module)) {
-        const names = importedNames(node)
-        const used = WRITE_PORTS[module].filter((name) => !names || names.includes(name))
-        for (const name of used) report('writePort', { name })
+    /**
+     * @x は、ほかの entities に向けた例外の入口。型だけを渡し、実行時の依存と定義を持ち込ませない。
+     * 書けるのは `export type { X } from '../model/x'`(`export { type X }` も可)だけ。
+     */
+    function checkCrossImportFile(program) {
+      for (const statement of program.body) {
+        const source = statement.type === 'ExportNamedDeclaration' ? statement.source : null
+        const target = source && describe(resolveLocal(String(source.value), file) ?? '')
+        const ok =
+          source &&
+          isTypeOnly(statement) &&
+          target?.unit === from.unit &&
+          target?.segment === 'model'
+        if (!ok) context.report({ node: statement, messageId: 'crossImportContent' })
       }
     }
 
     return {
+      ...(from.segment === '@x' ? { Program: checkCrossImportFile } : {}),
       ImportDeclaration: (node) => check(node, node.source),
       ExportAllDeclaration: (node) => check(node, node.source),
       ExportNamedDeclaration: (node) => {
@@ -212,3 +401,6 @@ module.exports = {
     }
   },
 }
+
+module.exports.describe = describe
+module.exports.SEGMENTS = SEGMENTS

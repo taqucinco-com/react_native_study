@@ -7,10 +7,29 @@ const architecture = require('./eslint-rules/architecture')
 
 const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 
-/** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の layerOf */
-const LAYERED = '{src,modules,widgets,stories,.storybook}'
+/** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の describe */
+const ARCHITECTURE_TARGETS = '{src,modules,widgets,stories,.storybook}'
 
-/** 指定した層で、グローバル経由の依存を禁止する */
+/**
+ * 純粋に保つコード。entities の model(業務ルール)と、command(`<名前>Command.ts`。features の model と _app)。
+ * features の model のほかのファイル(mutation、受け口)は、React と TanStack Query を使う
+ */
+const PURE = [
+  `src/entities/*/model/**/*.${SOURCE}`,
+  `src/features/*/model/**/*Command.{ts,tsx}`,
+  `src/_app/**/*Command.{ts,tsx}`,
+]
+
+/**
+ * interface を使ってよいファイル。オブジェクトの型は type で書く(style.md)が、ライブラリの型を
+ * 宣言の結合で拡張するときなど、interface が必要な場合だけここに足し、理由をコメントで書く。
+ * src/ では eslint-disable のコメントが効かないので、例外はこの一覧で管理する(README の「TIPS」)
+ */
+const INTERFACE_ALLOWED = [
+  // 例: 'src/shared/lib/someLibrary.d.ts', // ○○の型を宣言の結合で拡張するため
+]
+
+/** 指定したフォルダで、グローバル経由の依存を禁止する */
 const restrictGlobals = (files, names, message) => ({
   files,
   rules: { 'no-restricted-globals': ['error', ...names.map((name) => ({ name, message }))] },
@@ -60,35 +79,45 @@ module.exports = defineConfig([
       '@typescript-eslint/ban-ts-comment': 'error',
     },
   },
-
-  // ここから下はアーキテクチャのガードレール。__tests__/lint/ が効いていることを確かめる
+  // オブジェクトの型は type で書く。生成物(openapi-typescript の出力)は手で直さないので外す
   {
-    files: [`${LAYERED}/**/*.${SOURCE}`],
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [`src/**/generated/**/*.${SOURCE}`, ...INTERFACE_ALLOWED],
+    rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'type'] },
+  },
+
+  // ここから下はアーキテクチャ(FSD)のガードレール。__tests__/lint/ が効いていることを確かめる
+  {
+    files: [`${ARCHITECTURE_TARGETS}/**/*.${SOURCE}`],
     // eslint-disable などのコメントでは外せないようにする
     linterOptions: { noInlineConfig: true },
     plugins: { local: { rules: { architecture } } },
-    // 依存の向き: app → presentation → usecase → domain ← infrastructure
+    // 依存の向き: _app → app(pages)→ features → entities → shared
     rules: { 'local/architecture': 'error' },
   },
+  // 業務ルールと command は純粋なコード。通信や時刻などの実行環境には、引数で受け取った依存を通して触れる
   restrictGlobals(
-    [`{src/{app,presentation,di,hooks,constants},widgets,stories,.storybook}/**/*.${SOURCE}`],
-    NETWORK,
-    '通信は infrastructure に置き、port を通して使う。',
-  ),
-  // composition は組み立て役なので、グローバルの制限から外す
-  { files: [`src/di/composition/**/*.${SOURCE}`], rules: { 'no-restricted-globals': 'off' } },
-  restrictGlobals(
-    [`src/{domain,usecase}/**/*.${SOURCE}`],
+    PURE,
     [...NETWORK, 'console', 'crypto', 'Date', 'setTimeout', 'setInterval'],
-    '実行環境に依存する処理は port を通す。',
+    '実行環境に依存する処理は、引数で受け取る(DI)。',
   ),
   {
-    files: [`src/{domain,usecase}/**/*.${SOURCE}`],
+    files: PURE,
     rules: {
       'no-restricted-properties': [
         'error',
-        { object: 'Math', property: 'random', message: '乱数は port を通す。' },
+        { object: 'Math', property: 'random', message: '乱数は、引数で受け取る(DI)。' },
       ],
+    },
+  },
+  // 単体テストはコードの隣に置く(<対象>.test.ts)。テストは slice の内部や jest を直接使うので、
+  // 層のルールと純粋さのルールから外す(architecture.md の「対象」)。型の検査と書式は外さない
+  {
+    files: [`src/**/*.test.{ts,tsx}`],
+    rules: {
+      'local/architecture': 'off',
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
     },
   },
 ])

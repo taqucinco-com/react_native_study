@@ -9,21 +9,21 @@ paths:
 
 # Harness: 設計とテストの進む方向
 
-目的への方向性を間違えないように導く。作業を始める前に読む。方向から外れたときの戻し方は `guardrail.md` に従う。詳しい規則は、設計が `layered-architecture.md`、コマンド、計測対象、警告の仕組みが `test.md` にある。
+目的への方向性を間違えないように導く。作業を始める前に読む。方向から外れたときの戻し方は `guardrail.md` に従う。詳しい規則は、設計が `architecture.md`、コマンド、計測対象、警告の仕組みが `test.md` にある。
 
 ## 設計の方向
 
 目的は、業務ルールを外部(API、DB、端末の機能)や画面の都合から切り離し、差し替えと単体テストができる状態を保つこと。
 
-- 依存は `app → presentation → usecase → domain ← infrastructure` の向きにする。
-- 処理を足すときは、置き場所を先に決める。業務ルールは domain、状態を変える手順は usecase、外部とのやり取りは infrastructure、表示は presentation と app。
-- 外部の機能が必要になったら、使う側の言葉で port を定義し、実装を infrastructure に置いて、di で渡す。
+- 依存は `_app → app(pages)→ features → entities → shared` の向きにする。同じ層のほかの slice は import せず、公開 API(`index.ts`)を通す。
+- 処理を足すときは、置き場所(層、slice、segment)を先に決める。業務ルールは entities の `model/`、状態を変える手順(command)と mutation は features の `model/`、query は entities の `api/`、外部とのやり取り(保存や通信の実装、DTO の変換)は entities の `api/` か shared、表示は `ui/` と `app/`。
+- 外部の機能が必要になったら、実装を entities の `api/`(shared は segment の直下)に置いて、`src/_app/di/` で組み立てて渡す。
 - 抽象は、差し替えたい境界にだけ作る。
 - 状態は、正となる場所(Single Source of Truth)を1つにする。
-  - 状態を足す前に、持ち主を決める。判断基準は「正がアプリのメモリの外にあるか」。持ち主の選び方は `layered-architecture.md` の「状態の持ち主」。
+  - 状態を足す前に、持ち主を決める。判断基準は「正がアプリのメモリの外にあるか」。持ち主の選び方は `architecture.md` の「状態管理」。
   - ほかの場所は、持ち主を参照する(ID だけを持つ、描画時に計算する)。写しを作って同期しない。
   - TanStack Query のキャッシュは外部の正の写しなので、書き込み後は invalidate して読み直す。
-- SOLID のうち lint で確かめられない部分(責任の分け方、拡張のしやすさ、port の約束)は、設計するときに考える。
+- SOLID のうち lint で確かめられない部分(責任の分け方、拡張のしやすさ)は、設計するときに考える。
 
 ## テストの目的
 
@@ -40,17 +40,17 @@ paths:
 
 | 確かめたいこと | 手段 | Jest のカバレッジ |
 |---|---|---|
-| 判断、計算、状態の遷移 | domain、usecase、query のフックの単体テスト | 入る |
+| 判断、計算、状態の遷移 | `model/`(業務ルールと command)、query と mutation のフックの単体テスト | 入る |
 | 状態ごとの表示と操作 | 結合テスト(`renderApp`) | 入る |
 | 余白、色、レイアウト | VRT | 入らない |
 | タブ、SQLite、ネイティブの動き | E2E | 入らない |
 
-## presentation(tsx)の進め方
+## 画面と部品(tsx)の進め方
 
 - 判断は tsx の外に出し、残った表示の分岐は偽の依存で状態を作って確かめる。
 - 条件や計算は、`.ts` の関数やフックに移すと、画面を描画せずに全分岐を試せる。
-- エラーや空の状態は、偽の port で作る。
-- `renderApp` の偽の依存は、今は固定。状態を作り分けるには、先に引数で差し替えられるようにする。usecase が repository を使うので、捕獲済みの状態からの操作を試すときは repository ごと差し替える。
+- エラーや空の状態は、偽の依存で作る。
+- `renderApp` の偽の依存は、今は固定。状態を作り分けるには、先に引数で差し替えられるようにする。command が repository を使うので、捕獲済みの状態からの操作を試すときは repository ごと差し替える。
 
 画面ごとに、次の状態を確かめる。
 
@@ -65,8 +65,8 @@ paths:
 
 | 層 | 目安 |
 |---|---|
-| domain、usecase | ほぼ 100% |
-| infrastructure の変換、query のフック | 高め(失敗の経路を含む) |
+| entities と features の `model/` | ほぼ 100% |
+| 保存や通信の実装、DTO の変換、query と mutation のフック | 高め(失敗の経路を含む) |
 | 画面と部品 | 数値より、上の状態を確かめたかを重視する |
 
 ディレクトリ単位の `coverageThreshold` は使わず、低下の警告で運用する。必要になったら導入を検討する。
@@ -84,9 +84,9 @@ paths:
 
 テストを足す候補(効果と手間から、この順)。
 
-1. `src/domain/pokemon/pokemon.ts` の `extractPokemonId`(正しい URL と不正な URL)
+1. `src/shared/api/endpoints/pokemon.ts` の `pokemonIdFromUrl`(正しい URL と不正な URL)
 2. 解放の mutation(`useReleasePokemonMutation`)の通知、読み直し、失敗
 3. ホーム画面の結合テスト(一覧、捕獲、次ページ、オフライン)
-4. `fetchHttpClient` の HTTP エラー応答
+4. `createFetchHttpClient`(`src/shared/api/httpClient.impl.ts`)の HTTP エラー応答
 
 画面から始める場合は、`renderApp` の差し替え対応と、ボール画面の空、一覧、解放、エラーのテストから着手する。

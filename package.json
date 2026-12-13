@@ -71,8 +71,8 @@
     "vrt": "bash scripts/vrt.sh",
     "vrt:update": "bash scripts/vrt.sh --update-snapshots",
     "e2e:android": "bash scripts/e2e-android.sh",
-    "openapi:generate": "openapi-typescript openapi/pokeapi.yml -o src/infrastructure/pokemon/generated/pokeapi.ts",
-    "openapi:check": "openapi-typescript openapi/pokeapi.yml -o src/infrastructure/pokemon/generated/pokeapi.ts --check",
+    "openapi:generate": "openapi-typescript openapi/pokeapi.yml -o src/shared/api/generated/pokeapi.ts",
+    "openapi:check": "openapi-typescript openapi/pokeapi.yml -o src/shared/api/generated/pokeapi.ts --check",
     "test:architecture": "node --test __tests__/lint/architecture-test.js",
     "prepare": "node scripts/install-hooks.js"
   },
@@ -86,10 +86,11 @@
     "moduleNameMapper": {
       "\\.css$": "<rootDir>/__tests__/integration/support/styleStub.js",
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
+      "^@/modules/(.*)$": "<rootDir>/modules/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
     },
     "testMatch": [
-      "<rootDir>/__tests__/unit/**/*-test.ts?(x)",
+      "<rootDir>/src/**/*.test.ts?(x)",
       "<rootDir>/__tests__/integration/**/*-test.ts?(x)"
     ],
     "collectCoverageFrom": [
@@ -100,11 +101,12 @@
       "!src/**/__mocks__/**",
       "!src/**/*{.,-}{test,spec}.{ts,tsx}",
       "!src/app/_layout.tsx",
-      "!src/di/composition/container.ts",
+      "!src/_app/RootLayout.tsx",
+      "!src/_app/di/container.ts",
       "!src/**/*.web.{ts,tsx}",
-      "!src/hooks/use-color-scheme.ts",
-      "!src/presentation/components/animated-icon.tsx",
-      "!src/presentation/queries/useQueryLifecycle.ts"
+      "!src/shared/lib/use-color-scheme.ts",
+      "!src/_app/ui/animated-icon.tsx",
+      "!src/_app/providers/useQueryLifecycle.ts"
     ],
     "coverageReporters": [
       "text",

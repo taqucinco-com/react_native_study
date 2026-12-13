@@ -169,7 +169,9 @@ maestro check-syntax __tests__/e2e/settings_terms.yaml  # 構文の確認(端末
 
 ### CI(GitHub Actions)
 
-どちらも手動実行(`workflow_dispatch`)。ワークフローのファイルが `main` にないと、起動できない。
+- `android_emulator_e2e_test.yml` は、PR が `main` にマージされたとき(`main` への push)に動く。手動でも実行できる(`workflow_dispatch`)。`main` はルールセットで PR を必須にしているので、`main` への push はマージにあたる。マージを止めるチェックではないので、失敗したら後から直す。
+- `android_emulator_dry_run.yml` は手動実行だけ。
+- 手動実行は、ワークフローのファイルが `main` にないと起動できない。
 
 | ファイル | 内容 |
 |---|---|

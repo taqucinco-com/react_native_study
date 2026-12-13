@@ -1,6 +1,11 @@
 name: Android emulator E2E test
 
 on:
+  # PR が main にマージされたとき。main はルールセットで PR を必須にしているので、
+  # main への push はマージにあたる。マージした後の main の状態で確かめる
+  push:
+    branches: [main]
+  # 手動でも実行できる
   workflow_dispatch:
 
 permissions:

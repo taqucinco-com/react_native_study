@@ -161,20 +161,24 @@ e.g.
 
 ```
 src/
+  _app/
+    di/           ← Dependency Injection
+    styles/       ← グローバルCSS
+    hooks/        ← Hooks
+  feature/hoge/
+    model/        ← アプリケーションビジネスロジック（Clean ArchitectureのUseCase相当）、状態管理＠
+    ui/           ← ビジネスロジックを含むUIコンポーネント
+    index.ts
+  entities/fuga/
+    api/          ← TanStack QueryやRepository, Local Storageなどの外部とのやり取り
+    model/        ← ドメインビジネスロジック
+    ui/           ← ロジックを含むUIコンポーネント
+    index.ts
   shared/
     ui/           ← 汎用 UI キット
     api/          ← HTTP クライアント
     lib/          ← 汎用ユーティリティ
     config/       ← 環境変数・定数
-  _app/
-    di/           ← Dependency Injection
-    styles/       ← グローバルCSS
-    hooks/        ← Hooks
-  entities/user/
-    api/
-    model/
-    ui/
-    index.ts
 ```
 
 ## 方針
@@ -241,35 +245,19 @@ entities/
       UserTextBox.tsx
 ```
 
-### 実装の置き場所
-
-- 外部(API、DB、端末の機能)とやり取りする実装は、backend や端末とのやり取りを担う場所に置く。
-  - entities と features: 同じ slice の `api/` に置き、slice の `index.ts` から公開する(例: `entities/pokeball/api/sqlitePokeBallRepository.ts`)。DTO から entity への変換(mapper)も `api/` に置く(例: `entities/pokemon/api/pokemonMapper.ts`)。
-  - shared: segment の直下に置き、segment の `index.ts` から公開する(例: `shared/api/fetchHttpClient.ts`、`shared/auth/kvUserIdStore.ts`)。
-  - `infrastructure/` は前のアーキテクチャ(レイヤード)の用語なので、FSD では作らない。
-  - 実装は、画面やフックで直接作らず、組み立て(`src/_app/di/`)で作って受け口から渡す(テストで偽物に差し替えられるようにするため)。lint では止まらないので、レビューで確かめる。
-
-```
-entities/pokeball/
-  model/   pokeBall.ts(上限の規則)、pokeBallRepository.ts(usecase が使う型)
-  api/     pokeBallQueries.ts(query)、pokeBallReaderContext.ts(受け口)、
-           sqlitePokeBallRepository.ts(SQLite の実装)、database.ts
-  index.ts 公開 API
-```
-
 ### DI
 
 - 実装はファクトリー関数の引数で受け取る(`createXxx(repository, analytics)`)。DI ライブラリやデコレーターは使わない。
 - 組み立ては `src/_app/di/container.ts` の `createContainer()` だけで行い、`src/_app/RootLayout.tsx` で一度だけ生成する。`src/app/_layout.tsx` は `RootLayout` を再公開するだけ。
 - 画面とフックへは、依存ごとの受け口(Context とフック)で渡す。
-  - 受け口は `@/shared/lib` の `createDependency` で作り、型を持つ slice の `api/` に置いて、公開 API から Provider とフックを export する(例: `entities/pokemon/api/pokemonRepositoryContext.ts`)。
-  - Provider は `src/_app/di/DependenciesProvider.tsx` に並べる。
+  - 受け口は `@/shared/lib` の `createDependency` で作り、型を持つ slice(entities は `api/`、features は `model/`)に置いて、公開 API から Provider とフックを export する(例: `entities/pokemon/api/pokemonRepositoryContext.ts`)。
+  - Provider は `src/_app/di/DependenciesProvider.tsx` の一覧に、`provide(受け口, 値)` で並べる。並びは FSD の層の順(外側から shared → entities → features → _app)で、層の中は slice ごと。入れ子は `composeProviders`(`@/shared/lib`)が作るので、受け口が増えてもコードは入れ子にならない。
   - Context に既定値を置かない(渡し忘れを本物で黙って動かさず、エラーにする)。
   - Container 全体を返すフック(`useContainer()` の類)は作らない。取り出せる範囲を1つの依存に限る。
   - これは Service Locator に近い形だと理解したうえで、範囲を狭く保つために採用している。
 - 依存を足す手順:
-  1. 実装を置く。entities と features は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
-  2. `api/` に受け口を置き、slice の `index.ts` から export する。
+  1. 実装を置く。entities は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
+  2. 受け口を置き(entities は `api/`、features は `model/`)、slice の `index.ts` から export する。
   3. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。
   4. 結合テストの偽の Container(`__tests__/integration/support/renderApp.tsx`)にも足す。
 
@@ -278,19 +266,20 @@ entities/pokeball/
 読み取り(query)と書き込み(command)を分け、データは一方向に流す。
 
 ```
-画面(app)──操作──▶ mutation(features/*/api)──▶ usecase(features/*/model)──▶ 保存先への書き込み
+画面(app)──操作──▶ mutation(features/*/model)──▶ command(features/*/model)──▶ 保存先への書き込み
    ▲                                                                                │
    └── useQuery(entities/*/api)◀── 保存先からの読み取り ◀── invalidate(mutation の onSettled)
 ```
 
-- 画面は、キャッシュや保存先を直接書き換えない。書き込みは mutation から usecase を呼び、読み直した結果を query から受け取る。
-- **query**(読み取り): entities の `api/` に `queryOptions` / `infiniteQueryOptions` を置き、依存は引数で受ける。画面は `useQuery` で購読する。読み取りを usecase に通さない。
-- **command**(書き込み): 業務ルールは entities の `model/`、手順は `features/<slice>/model/` の usecase。mutation は `features/<slice>/api/` に置き、`mutationFn` から usecase を呼ぶ。
+- 画面は、キャッシュや保存先を直接書き換えない。書き込みは mutation から command を呼び、読み直した結果を query から受け取る。
+- **query**(読み取り): entities の `api/` に `queryOptions` / `infiniteQueryOptions` を置き、依存は引数で受ける。画面は `useQuery` で購読する。読み取りを command に通さない。
+- **command**(書き込み): 業務ルールは entities の `model/`、手順は `features/<slice>/model/` の command(`<名前>Command.ts`)。mutation と受け口も `features/<slice>/model/` に置き、`mutationFn` から command を呼ぶ。features は「何をするか(動詞)」の層なので、`api/` を持たない(backend とのやり取りは entities の `api/`)。
+  - command のファイルは純粋に保つ(外部ライブラリと実行環境のグローバルを使わない)。mutation と受け口は React と TanStack Query を使うので、command とは別のファイルに置く。
   - mutation の `onSettled` で関係する query を invalidate し、その Promise を return する。
-  - 操作が1つの usecase は、1つの関数型(`type RegisterUser = () => Promise<...>`、`<動詞><対象>UseCase.ts`)として公開する。
-  - 同じデータを書き換える操作が複数あるときは、1つの型にまとめる(`type PokeBallUseCase = { toggle, release }`、`<対象>UseCase.ts`)。
-  - 業務ルールを守るために直列に実行する必要がある操作は、usecase の中で直列にする。mutation の `scope` に頼らない。
-  - 1つの query で済む読み取りに usecase を挟まない。
+  - 操作が1つの command は、1つの関数型(`type RegisterUser = () => Promise<...>`、`<動詞><対象>Command.ts`)として公開する。
+  - 同じデータを書き換える操作が複数あるときは、1つの型にまとめる(`type PokeBallCommand = { toggle, release }`、`<対象>Command.ts`)。
+  - 業務ルールを守るために直列に実行する必要がある操作は、command の中で直列にする。mutation の `scope` に頼らない。
+  - 1つの query で済む読み取りに command を挟まない。
 
 ## 状態管理
 
@@ -308,6 +297,7 @@ entities/pokeball/
 - Zustand は `create` のグローバル store ではなく、`createStore` + Context で作る(テストごとに新しい store を渡せる)。例: `shared/ui/snackbarStore.tsx`。
 - ローカル DB を読む query と mutation には `networkMode: 'always'` を付ける(既定の `'online'` ではオフラインで止まる)。
 - 楽観的更新は、通信を待つ操作にだけ使う。まず mutation の `variables` で表示だけを変える方法を検討し、複数の画面で同じ値を出すときにキャッシュを書き換える。
+- TanStack Query は [api](https://fsd.how/docs/guides/tech/with-react-query/)の下に置く
 
 ## ルーティング(Expo Router)
 
@@ -325,8 +315,8 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 
 | フォルダ | 置くもの | import してよいもの | 使ってよい側 |
 |---|---|---|---|
-| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | slice の `api/`(表示を更新する実装) |
-| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、slice の `api/`(`@/modules/<名前>/src/...` の別名で import する) |
+| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | `src/_app/screen-widget/`(起動時の同期と、表示を更新する実装)と slice の `ui/` |
+| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、entities の `api/`(`@/modules/<名前>/src/...` の別名で import する) |
 | `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`src/_app/di/` の `DependenciesProvider` と型、`__tests__/unit/support` の偽物 | なし |
 
 - story は `src/_app/di/container.ts` を使えない(本物の実装を組み立てるため)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
@@ -346,13 +336,13 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 - **公開 API**: slice(shared は segment)の外からは、`@/<層>/<slice>` の `index.ts` だけを import できる。
   - slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)。
   - すべての slice と shared の segment に `index.ts` を置く。
-- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている。
+- **segment**: features の slice に置ける segment は、`model`、`ui`、`lib`、`config` だけ。entities はこれに `api` と `@x` を加える。同じ slice の中の向きも決めている。
   - `model/` は、同じ slice の `api/`、`ui/` を使えない。
   - `api/` は、同じ slice の `ui/` を使えない。
 - **infrastructure**: 前のアーキテクチャの用語なので、slice の segment にも shared の中にも `infrastructure/` を作らない。
-- **model の純粋さ**: features と entities の `model/` は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
-- **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と slice の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
-  - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは slice の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。
-- **書き込み**: `PokeBallRepository` などの書き込みできる型は、features(usecase)と `_app` だけが使える。画面は書き込みを usecase 経由でしか行わない(CQRS)。
+- **model の純粋さ**: entities の `model/` と command(`<名前>Command.ts`。features の `model/` と `_app` に置く)は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。features の `model/` のほかのファイル(mutation、受け口)は、React と TanStack Query を使える。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
+- **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と entities の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
+  - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは entities の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。
+- **書き込み**: `PokeBallRepository` などの書き込みできる型は、features(command)と `_app` だけが使える。画面は書き込みを command 経由でしか行わない(CQRS)。
 - **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。
 - **対象**: `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。

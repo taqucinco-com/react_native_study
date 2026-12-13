@@ -15,5 +15,14 @@
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true
-  }
+  },
+  "cSpell.words": [
+    "fuga",
+    "hoge",
+    "pokeball",
+    "Pokemons",
+    "prebuild",
+    "Pressable",
+    "Zustand"
+  ]
 }

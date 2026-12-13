@@ -1,18 +1,23 @@
-export type PokemonResource = {
-  name: string
-  url: string
-}
+import { z } from 'zod'
+
+// 型は zod のスキーマから導く。検証の強さは、手で書いていた型と同じにしている
+export const pokemonResourceSchema = z.object({
+  name: z.string(),
+  url: z.string(),
+})
+export type PokemonResource = z.infer<typeof pokemonResourceSchema>
 
 export type PokemonPage = {
   count: number
   results: PokemonResource[]
 }
 
-export type PokemonDetail = {
-  id: number
-  name: string
-  imageUrl: string | null
-}
+export const pokemonDetailSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  imageUrl: z.string().nullable(),
+})
+export type PokemonDetail = z.infer<typeof pokemonDetailSchema>
 
 const POKEMON_URL = /^https:\/\/(?:[a-zA-Z0-9-]+\.)?pokeapi\.co\/api\/v\d+\/pokemon\/(\d+)/
 

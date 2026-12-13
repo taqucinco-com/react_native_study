@@ -13,7 +13,7 @@ describe('PokemonRepository', () => {
     })
   })
 
-  it('一覧の応答を domain の型に変換する', async () => {
+  it('一覧の応答を entity の型に変換する', async () => {
     const results = [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }]
     const getJson = async () => ({
       count: 1,
@@ -41,7 +41,7 @@ describe('PokemonRepository', () => {
     })
   })
 
-  it('詳細の応答を domain の型に変換する', async () => {
+  it('詳細の応答を entity の型に変換する', async () => {
     const getJson = async () => ({
       id: 25,
       name: 'pikachu',

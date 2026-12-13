@@ -8,7 +8,7 @@ const architecture = require('./eslint-rules/architecture')
 const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 
 /** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の describe */
-const LAYERED = '{src,modules,widgets,stories,.storybook}'
+const ARCHITECTURE_TARGETS = '{src,modules,widgets,stories,.storybook}'
 
 /**
  * 純粋に保つコード。entities の model(業務ルール)と、command(`<名前>Command.ts`。features の model と _app)。
@@ -88,7 +88,7 @@ module.exports = defineConfig([
 
   // ここから下はアーキテクチャ(FSD)のガードレール。__tests__/lint/ が効いていることを確かめる
   {
-    files: [`${LAYERED}/**/*.${SOURCE}`],
+    files: [`${ARCHITECTURE_TARGETS}/**/*.${SOURCE}`],
     // eslint-disable などのコメントでは外せないようにする
     linterOptions: { noInlineConfig: true },
     plugins: { local: { rules: { architecture } } },

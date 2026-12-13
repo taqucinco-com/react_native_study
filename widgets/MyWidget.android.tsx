@@ -25,5 +25,5 @@ const MyWidget = (props: MyWidgetProps) => {
 }
 
 // 起動時の同期(SyncPokeBallWidget)で実際の数に更新するまでの、初期の表示。
-// widgets/ は domain の値を読めないので、上限は POKE_BALL_CAPACITY と同じ値を書く
+// widgets/ は entities の値を読めない(型だけを使える)ので、上限は POKE_BALL_CAPACITY と同じ値を書く
 export default createWidget('MyWidget', MyWidget, { captured: 0, capacity: 3 })

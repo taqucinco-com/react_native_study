@@ -52,7 +52,7 @@ const COMMAND_FILE = /Command\.tsx?$/
 const IMPL_FILE = /\.impl(\.(ios|android|web))?$/
 
 /** 実装(.impl)を import してよい場所。組み立てだけが実装を作り、受け口から渡す */
-const COMPOSITION = 'src/_app/di/'
+const COMPOSITION_ROOT = 'src/_app/di/'
 
 /** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
 const EXTERNAL_IO_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
@@ -288,7 +288,7 @@ module.exports = {
       // 実装(.impl)は公開 API に出さず、組み立てだけが直接 import する(画面やフックで作ると、
       // テストで偽物に差し替えられない)
       if (IMPL_FILE.test(moduleOf(local))) {
-        if (file.startsWith(COMPOSITION)) return
+        if (file.startsWith(COMPOSITION_ROOT)) return
         const sameUnit = from.unit !== undefined && from.unit === to.unit
         if (!sameUnit) return report('implementation')
         if (!IMPL_FILE.test(moduleOf(file))) return report('implementationInternal')

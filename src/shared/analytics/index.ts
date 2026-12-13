@@ -1,2 +1,2 @@
 export { type AnalyticsEvent, type Analytics } from './analytics'
-export { consoleAnalytics } from './consoleAnalytics'
+export { consoleAnalytics } from './analytics.impl'

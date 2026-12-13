@@ -1,4 +1,4 @@
-import type { DatabaseProvider } from './database'
+import type { DatabaseProvider } from './database.impl'
 
 /** モンスターボールに保存する1行(捕獲したポケモン) */
 export type PokeBallRow = { name: string; url: string }

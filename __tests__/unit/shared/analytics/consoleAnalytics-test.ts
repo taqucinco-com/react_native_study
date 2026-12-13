@@ -1,4 +1,4 @@
-import { consoleAnalytics } from '@/shared/analytics/consoleAnalytics'
+import { consoleAnalytics } from '@/shared/analytics/analytics.impl'
 
 describe('consoleAnalytics', () => {
   let log: jest.SpyInstance

@@ -3,7 +3,7 @@ export type AnalyticsEvent = {
   params: Record<string, string | number>
 }
 
-export interface Analytics {
+export type Analytics = {
   setUserId(userId: string): void
   logEvent(event: AnalyticsEvent): void
 }

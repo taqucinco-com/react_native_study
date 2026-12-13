@@ -1,4 +1,4 @@
-import { createDatabaseProvider } from '@/shared/local-storage/database'
+import { createDatabaseProvider } from '@/shared/local-storage/database.impl'
 
 import { createFakeDatabase } from '../../support/fakeDatabase'
 

@@ -51,25 +51,40 @@ const load = (specifier) => `import '${specifier}'`
  * (src/app/_layout.tsx、src/_app/di/、widgets の shared/config と shared/lib、WRITE_ACCESS)だけは
  * その名前を使う。
  */
+/**
+ * 層の順序は、層ごとの代表(import する側のファイルと、import される公開 API)の組み合わせを
+ * すべて試す。上の層から下の層へは通し、下から上は止める。同じ層は shared と _app だけ通す
+ * (features と entities はほかの slice を、ルートはほかのルートを使えない)。ルート(pages)は
+ * story からだけ使うので、どの層からも止める
+ */
+const LAYERS = [
+  { layer: 'shared', rank: 1, file: 'src/shared/alpha/probe.ts', api: '@/shared/beta' },
+  { layer: 'entities', rank: 2, file: 'src/entities/foo/api/probe.ts', api: '@/entities/bar' },
+  { layer: 'features', rank: 3, file: 'src/features/baz/model/probe.ts', api: '@/features/qux' },
+  { layer: 'pages', rank: 4, file: 'src/app/probe.tsx', api: '@/app/sample' },
+  { layer: '_app', rank: 5, file: 'src/_app/probe.tsx', api: '@/_app/sample' },
+]
+const SAME_LAYER_ALLOWED = ['shared', '_app']
+const layerAllowed = (from, to) =>
+  to.layer !== 'pages' &&
+  (from.rank > to.rank || (from.layer === to.layer && SAME_LAYER_ALLOWED.includes(from.layer)))
+const LAYER_ORDER = LAYERS.flatMap((from) =>
+  LAYERS.map((to) => ({ example: [from.file, load(to.api)], allowed: layerAllowed(from, to) })),
+)
+const layerOrder = (allowed) =>
+  LAYER_ORDER.filter((c) => c.allowed === allowed).map((c) => c.example)
+
 const X = 'src/entities/foo/@x/bar.ts'
 const FETCH = "export const f = () => fetch('https://example.com')"
 
 const REJECTED = [
-  // 層の順序: 下の層は上の層を使えない
-  ['src/shared/alpha/probe.ts', load('@/entities/foo')],
-  ['src/shared/alpha/probe.ts', load('@/features/baz')],
-  ['src/entities/foo/model/probe.ts', load('@/features/baz')],
-  ['src/entities/foo/api/probe.ts', load('@/app/sample')],
-  ['src/features/baz/model/probe.ts', load('@/app/sample')],
-  ['src/features/baz/model/probe.ts', load('@/_app/sample')],
-  ['src/app/probe.tsx', load('@/_app/sample')],
+  // 層の順序(組み合わせは LAYERS から作る)
+  ...layerOrder(false),
+  // _app を使えるルートは、ルートの _layout.tsx だけ
   ['src/app/sample/_layout.tsx', load('@/_app/sample')],
-  ['src/app/probe.tsx', load('@/app/sample')],
+  // パスの書き方で、層や slice の区切りを越えられない
   ['src/shared/alpha/probe.ts', load('../../entities/foo')],
   ['src/shared/alpha/probe.ts', load('@/shared/../entities/foo')],
-  // 同じ層のほかの slice
-  ['src/features/baz/model/probe.ts', load('@/features/qux')],
-  ['src/entities/foo/api/probe.ts', load('@/entities/bar')],
   ['src/entities/bar/model/probe.ts', load('../../foo')],
   // cross-import(@x)は、名前の slice からだけ
   ['src/entities/other/model/probe.ts', load('@/entities/foo/@x/bar')],
@@ -238,15 +253,9 @@ const REJECTED_BY_RULE = [
 ]
 
 const ACCEPTED = [
-  // 上の層から下の層の公開 API
-  ['src/app/probe.tsx', load('@/features/baz')],
-  ['src/app/probe.tsx', load('@/entities/foo')],
-  ['src/app/probe.tsx', load('@/shared/alpha')],
-  ['src/features/baz/model/probe.ts', load('@/entities/foo')],
-  ['src/features/baz/model/probe.ts', "import type { Beta } from '@/shared/beta'"],
-  ['src/entities/foo/api/probe.ts', load('@/shared/alpha')],
-  ['src/shared/alpha/probe.ts', load('@/shared/beta')],
-  ['src/_app/probe.tsx', load('@/features/baz')],
+  // 層の順序(組み合わせは LAYERS から作る)
+  ...layerOrder(true),
+  // ルートの _layout.tsx は、アプリのエントリーとして _app を使える
   ['src/app/_layout.tsx', "export { default } from '@/_app/sample'"],
   // cross-import(@x): entities の model の型を、名前の slice に再公開する
   ['src/entities/bar/model/probe.ts', "import type { Foo } from '@/entities/foo/@x/bar'"],

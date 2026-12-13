@@ -13,7 +13,7 @@ import {
   createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   fakePokemonRepository,
-} from '../../unit/support/fakes'
+} from '../../support/fakes'
 
 /** 外部(PokeAPI、SQLite、Analytics、ウィジェット)だけを偽物にして、command は本物を組み立てる */
 function createFakeContainer(): Container {

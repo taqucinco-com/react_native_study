@@ -17,7 +17,7 @@ import {
   createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   pokemon,
-} from '../../support/fakes'
+} from '../../../../__tests__/support/fakes'
 
 // テストごとに新しい依存を作り、状態が漏れないようにする
 function setup(initialIds: number[] = []) {

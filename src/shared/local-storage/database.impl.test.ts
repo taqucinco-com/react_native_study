@@ -1,6 +1,6 @@
 import { createDatabaseProvider } from '@/shared/local-storage/database.impl'
 
-import { createFakeDatabase } from '../../support/fakeDatabase'
+import { createFakeDatabase } from '../../../__tests__/support/fakeDatabase'
 
 describe('createDatabaseProvider', () => {
   it('最初に使うまで開かない', () => {

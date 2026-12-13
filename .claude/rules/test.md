@@ -18,10 +18,11 @@ paths:
 
 ## 配置と実行
 
-- テストは種類ごとに `__tests__/{unit,integration,vrt,e2e,lint}/` に分ける。`lint/` はアーキテクチャのルールの確認で、`npm run test:architecture` で実行する(Jest の対象外)。
-- Jest のテストは、単体を `__tests__/unit/<層>/`、画面をまたぐ結合を `__tests__/integration/` に置き、ファイル名は `<対象>-test.ts(x)` にする。`src/app/` には置かない(ルートとして登録される)。
-- 偽物と fixture は `__tests__/unit/support/` に置き、結合テストでも使う。結合テストだけの補助は `__tests__/integration/support/` に置く(Jest の対象は `*-test.ts(x)` だけ)。
-- 実行は `npx jest`(単体と結合の両方)。片方だけは `npx jest __tests__/unit`、`npx jest __tests__/integration`。jest-expo を使い、`@/` は `package.json` の `moduleNameMapper` で解決する。
+- 単体テストは、対象のコードの隣に `<対象>.test.ts(x)` として置く(コロケーション。例: `src/entities/pokeball/model/pokeBall.ts` と `pokeBall.test.ts`)。実装のテストは `<名前>.impl.test.ts`。
+- **`src/app/` の下にはテストを置かない。** Expo Router は `src/app/` の下のファイルをすべてルートとして登録するので、`ball.test.tsx` も `/ball.test` というルートになる(Expo の公式ドキュメントも、テストを app の外に置くよう求めている)。画面のテストは結合テストとして `__tests__/integration/` に置く。
+- ほかのテストは種類ごとに `__tests__/{integration,vrt,e2e,lint}/` に分ける。`lint/` はアーキテクチャのルールの確認で、`npm run test:architecture` で実行する(Jest の対象外)。結合テストのファイル名は `<対象>-test.ts(x)`。
+- 偽物と fixture は `__tests__/support/` に置き、単体テスト、結合テスト、story から使う。結合テストだけの補助は `__tests__/integration/support/` に置く。
+- 実行は `npx jest`(単体と結合の両方)。片方だけは `npx jest src`、`npx jest __tests__/integration`。jest-expo を使い、`@/` は `package.json` の `moduleNameMapper` で解決する。
 
 ## 層ごとの方針
 
@@ -50,7 +51,7 @@ paths:
 - 並行実行で壊れる処理(上限チェック、登録)は、同時に呼ぶテストを書く。
 - 失敗時に「何が残り、何が通知されるか」を書く。成功する経路だけで終わらせない。
 - 新しい command と query の振る舞いを追加したら、テストも追加する。
-- 単体テストは `__tests__/unit/<層>/<slice>/`(shared は `__tests__/unit/shared/<segment>/`)に置く。テストは slice の内部のファイルを直接 import してよい。偽物と fixture(`support/`)と結合テストの補助は、画面側と同じく公開 API から import する(story からも使うため)。
+- 単体テストは slice の内部のファイルを直接 import してよい。テストのファイル(`*.test.ts(x)`)は、層のルールと純粋さのルールの対象外(`eslint.config.js`)。偽物と fixture(`__tests__/support/`)と結合テストの補助は、画面側と同じく公開 API から import する(story からも使うため)。
 
 ## カバレッジ
 

@@ -1,7 +1,7 @@
 import { createSqlitePokeBallRepository } from '@/entities/pokeball/api/pokeBallRepository.impl'
 
-import { createFakeDatabase } from '../../support/fakeDatabase'
-import { pokemon } from '../../support/fakes'
+import { createFakeDatabase } from '../../../../__tests__/support/fakeDatabase'
+import { pokemon } from '../../../../__tests__/support/fakes'
 
 const setup = (rows: unknown[] = []) => {
   const db = createFakeDatabase({ rows })

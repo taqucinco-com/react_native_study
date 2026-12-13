@@ -110,4 +110,14 @@ module.exports = defineConfig([
       ],
     },
   },
+  // 単体テストはコードの隣に置く(<対象>.test.ts)。テストは slice の内部や jest を直接使うので、
+  // 層のルールと純粋さのルールから外す(architecture.md の「対象」)。型の検査と書式は外さない
+  {
+    files: [`src/**/*.test.{ts,tsx}`],
+    rules: {
+      'local/architecture': 'off',
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+    },
+  },
 ])

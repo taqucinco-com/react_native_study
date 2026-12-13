@@ -6,7 +6,7 @@ import {
   createFakeSummaryPublisher,
   createInMemoryPokeBallRepository,
   pokemon,
-} from '../../support/fakes'
+} from '../../../../__tests__/support/fakes'
 
 const setup = (ids: number[] = []) => {
   const repository = createInMemoryPokeBallRepository(ids.map(pokemon))

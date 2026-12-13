@@ -147,7 +147,7 @@ const REJECTED = [
   ['src/processes/probe.ts', 'export const value = 1'],
   ['src/app/probe.tsx', load('@/utils/probe')],
   // テストなど、src の外のコード
-  ['src/shared/alpha/probe.ts', load('../../../__tests__/unit/support/probe')],
+  ['src/shared/alpha/probe.ts', load('../../../__tests__/support/probe')],
   // 生成物の置き場所でも、依存の向きは守る
   ['src/shared/alpha/generated/probe.ts', load('@/entities/foo')],
   // 抜け道になる書き方
@@ -304,6 +304,11 @@ const ACCEPTED = [
   ['src/entities/foo/api/probe.ts', FETCH],
   ['src/app/probe.tsx', FETCH],
   ['src/entities/foo/api/probe.ts', 'export const now = () => new Date()'],
+  // コードの隣の単体テスト(<対象>.test.ts)は、層のルールと純粋さのルールの対象外
+  ['src/entities/foo/model/probe.test.ts', load('@testing-library/react-native')],
+  ['src/entities/foo/model/probe.test.ts', 'export const now = () => new Date()'],
+  ['src/features/baz/model/probe.test.tsx', load('@/entities/bar/api/barQueries')],
+  ['src/shared/alpha/probe.test.ts', load('../../../__tests__/support/probe')],
   // src の外の層
   ['widgets/probe.tsx', load('@/shared/config')],
   ['widgets/probe.tsx', "export type { Foo } from '@/entities/foo'"],
@@ -317,7 +322,7 @@ const ACCEPTED = [
   ['stories/sample/stories.tsx', load('@/shared/alpha')],
   ['stories/sample/stories.tsx', load('@/features/baz')],
   ['stories/sample/stories.tsx', load('../support/probe')],
-  ['stories/sample/stories.tsx', load('../../__tests__/unit/support/probe')],
+  ['stories/sample/stories.tsx', load('../../__tests__/support/probe')],
   ['.storybook/probe.ts', load('node:url')],
 ]
 

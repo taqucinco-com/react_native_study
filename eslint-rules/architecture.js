@@ -86,8 +86,7 @@ function describe(file) {
   if (top === 'modules') return { layer: 'modules' }
   if (top === 'stories' || top === '.storybook') return { layer: 'stories' }
   // テストの偽物。lint の対象ではなく、stories から使われる側としてだけ現れる
-  if (top === '__tests__' && first === 'unit' && second === 'support')
-    return { layer: 'testSupport' }
+  if (top === '__tests__' && first === 'support') return { layer: 'testSupport' }
   if (top !== 'src') return null
   if (first === '_app' && second) return { layer: '_app' }
   if (first === 'app' && second) return { layer: 'pages' }

@@ -1,6 +1,6 @@
 import { createRegisterUserCommand } from '@/features/register-user/model/registerUserCommand'
 
-import { createFakeAnalytics } from '../../support/fakes'
+import { createFakeAnalytics } from '../../../../__tests__/support/fakes'
 
 const setup = (saved: string | null = null) => {
   let value = saved

@@ -11,7 +11,7 @@ import { PokemonRepositoryProvider } from '@/entities/pokemon/api/pokemonReposit
 import type { PokemonRepository } from '@/entities/pokemon/api/pokemonRepository'
 import { createSnackbarStore, SnackbarProvider } from '@/shared/ui/snackbarStore'
 
-import { fakePokemonRepository, pokemon } from '../../support/fakes'
+import { fakePokemonRepository, pokemon } from '../../../../__tests__/support/fakes'
 
 // テストごとに新しい依存を作り、状態が漏れないようにする
 function setup(repository: PokemonRepository) {

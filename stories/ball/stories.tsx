@@ -20,7 +20,7 @@ import { PokeBallCommandProvider, createPokeBallCommand } from '@/features/pokeb
 import type { Analytics } from '@/shared/analytics'
 import { SnackbarProvider } from '@/shared/ui'
 
-import { createInMemoryPokeBallRepository } from '../../__tests__/unit/support/fakes'
+import { createInMemoryPokeBallRepository } from '../../__tests__/support/fakes'
 import dummyPokemon from '../support/dummy-pokemon.svg'
 
 // 画像はネットワークから読まず、手元のダミーに差し替える

@@ -1,6 +1,6 @@
 import { POKE_BALL_CAPACITY, summarize } from '@/entities/pokeball/model/pokeBall'
 
-import { pokemon } from '../../support/fakes'
+import { pokemon } from '../../../../__tests__/support/fakes'
 
 describe('捕獲の状況', () => {
   it('捕獲済みの一覧から、数と上限を計算する', () => {

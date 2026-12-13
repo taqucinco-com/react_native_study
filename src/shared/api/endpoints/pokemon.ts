@@ -39,7 +39,7 @@ export type PokemonDetailDto = Schemas['PokemonDetail']
  * PokeAPI のポケモンの取得(CRUD)。応答は zod で検証し、API の形(DTO)のまま返す。
  * entity の型への変換は、使う側の slice で行う(shared は entities を知らない)。
  */
-export type PokemonEndpoints = {
+export type PokemonClient = {
   getList(limit: number, offset: number, signal?: AbortSignal): Promise<PokemonPageDto>
   getDetail(id: number, signal?: AbortSignal): Promise<PokemonDetailDto>
 }
@@ -55,7 +55,7 @@ export function pokemonIdFromUrl(url: string): number | null {
   return matched ? Number(matched[1]) : null
 }
 
-export function createPokemonEndpoints(http: HttpClient): PokemonEndpoints {
+export function createPokemonClient(http: HttpClient): PokemonClient {
   const wrap = async <T>(request: () => Promise<T>) => {
     try {
       return await request()

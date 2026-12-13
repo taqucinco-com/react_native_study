@@ -1,4 +1,4 @@
-import { createPokemonEndpoints, type HttpClient } from '@/shared/api'
+import { createPokemonClient, type HttpClient } from '@/shared/api'
 
 import type { PokemonDetail, PokemonPage } from '../model/pokemon'
 import { toPokemonDetail, toPokemonPage } from './pokemonMapper'
@@ -10,10 +10,10 @@ export interface PokemonRepository {
 }
 
 export function createPokemonRepository(http: HttpClient): PokemonRepository {
-  const endpoints = createPokemonEndpoints(http)
+  const client = createPokemonClient(http)
   return {
     getList: async (limit, offset, signal) =>
-      toPokemonPage(await endpoints.getList(limit, offset, signal)),
-    getPokemon: async (id, signal) => toPokemonDetail(await endpoints.getDetail(id, signal)),
+      toPokemonPage(await client.getList(limit, offset, signal)),
+    getPokemon: async (id, signal) => toPokemonDetail(await client.getDetail(id, signal)),
   }
 }

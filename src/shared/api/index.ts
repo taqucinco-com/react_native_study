@@ -1,9 +1,9 @@
 export {
-  createPokemonEndpoints,
+  createPokemonClient,
   pokemonIdFromUrl,
   type PokemonPageDto,
   type PokemonDetailDto,
-  type PokemonEndpoints,
+  type PokemonClient,
 } from './endpoints/pokemon'
 export { FetchError } from './errors'
 export { createFetchHttpClient } from './fetchHttpClient'

@@ -79,7 +79,8 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ポケモン図鑑のサンプルアプリ(PokeAPI の一覧・最大3匹の捕獲・設定)。FSD(Feature-Sliced Design)と DI で作っている。詳しい規則は次のファイルにあり、コードを変更する前に読むこと。
 
-- `.claude/rules/architecture.md`: FSD の層、slice、segment、公開 API、DI、状態管理、ガードレール(lint)
+- `.claude/rules/architecture.md`: FSD の層、slice、segment、公開 API、DI、状態管理、依存のルール
+- `.claude/rules/guardrail.md`: 依存のルールを守らせる lint などの仕組みと、外れたときの戻し方
 - `.claude/rules/style.md`: コードの書き方
 - `.claude/rules/test.md`: テスト
 - `.claude/rules/known-issues.md`: 直していない既知の問題(関係するコードを触る前に読む)

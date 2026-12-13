@@ -30,7 +30,7 @@ paths:
 | 配列や索引のアクセスでの `undefined`、`switch` の抜け、返し忘れ、`override` の付け忘れ | `tsconfig.json`(`strict`、`noUncheckedIndexedAccess`、`noFallthroughCasesInSwitch`、`noImplicitReturns`、`noImplicitOverride`) | `npx tsc --noEmit` | エラー |
 | 書式 | Prettier | `npm run format:check` | エラー |
 | カバレッジの低下 | `scripts/coverage.js`(Claude Code の hook と CI) | `npm run coverage:diff` | 警告のみ |
-| Claude Code がルールとテストを書き換えないこと、force push しないこと | `.claude/settings.json` の `permissions.deny` | なし | 操作が拒否される |
+| Claude Code が force push しないこと | `.claude/settings.json` の `permissions.deny` | なし | 操作が拒否される |
 | ガードレールのファイルの変更を見落とさないこと | CI の `guardrail-notice` ジョブ(`.github/workflows/guardrail-notice.yml`)と `.github/CODEOWNERS` | なし | 警告のみ |
 | `main` を PR と CI を通さずに変えないこと | GitHub のルールセット(PR を必須、`check` と `vrt` を必須、force push と削除を禁止) | なし | マージできない |
 | Expo の SDK と互換の版 | CI の `check` ジョブ | `npx expo install --check`(ネットワークが必要) | エラー。`npx expo install --fix` で直す |
@@ -55,13 +55,45 @@ paths:
 
 - `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/` では、`eslint-disable` などのコメントでルールを外せない。
 - `npx expo lint` は引数がないと `src/` しか見ない。lint は `npm run lint` で実行する。
-- 守れる範囲と、lint で確かめられない SOLID の原則は、`architecture.md` の「ガードレール(lint)」を参照する。
 - ルールとテストを一緒に書き換えると通ってしまうので、これらの変更は `guardrail-notice` の警告を目印に、レビューで確かめる。書き込みできる人が1人なので、承認は必須にしていない。
+  - 対象のファイルは、`eslint-rules/`、`eslint.config.js`、`__tests__/lint/`、`.claude/`、`REVIEW.md`、`AGENTS.md`、`package.json`、`.github/`。
+  - この一覧を変えるときは、`.github/CODEOWNERS` と `.github/workflows/guardrail-notice.yml` を一緒に直す。
 - `permissions.deny` の Bash の規則は、引数の書き方を変えると外れる(`git -C . push` など)。force push を確実に止めるのはルールセット。
 - Expo が SDK の中の新しい版を出すと、`npx expo install --check` は変更のない PR でも失敗する。チェックを外さず、`npx expo install --fix` で合わせる。
 - Dependabot の PR が `npx expo install --check` で失敗したら、SDK が求める版を越えている。その PR は閉じて、`npx expo install --fix` で合わせる。
 - `npm audit` の基準(`--omit=dev`、`--audit-level=high`)と gitleaks の検出は、緩めて通さない。誤検出は、該当の行の `gitleaks:allow` か `.gitleaksignore` で1件ずつ外す。
 - `uses:` はタグではなく、コミットの SHA と版のコメント(`@<sha> # v7.0.1`)で書く。SHA は `gh api` でタグから解決する。
+
+## 設計の依存ルール(lint)
+
+`architecture.md` の「依存のルール」を、lint のエラーにして確定的に守らせる。規則の中身は `architecture.md` に書き、ここには仕組みだけを書く。
+
+| 役割 | ファイル |
+|---|---|
+| ルール | `eslint-rules/architecture.js`(`local/architecture`) |
+| 適用 | `eslint.config.js`(グローバルの禁止 `no-restricted-globals` と `Math.random` の禁止もここ) |
+| 効いていることの確認 | `__tests__/lint/architecture-test.js`(`npm run test:architecture`) |
+
+- 許可した依存だけを通す。層、slice、segment に当てはまらないファイルは「どの層にも属さない」エラーになる。
+- ルールの中の一覧は、足すものがあれば一緒に足す。
+  - `SEGMENTS`: slice に置ける segment と、同じ slice の中の向き。
+  - `CROSS_IMPORT_LAYERS`: `@x` を置ける層。
+  - `INFRASTRUCTURE_PACKAGES`: 保存や通信のライブラリ。
+  - `WRITE_PORTS`: 書き込みできる port。
+- `import()` と `require` の指定は、文字列で直接書く(変数にすると依存を検査できないので、エラーになる)。
+- 規則を変えるときは、`architecture.md` の「依存のルール」、ルール、テストを一緒に直し、PR で人が確かめる。Claude Code が編集できないようにはしていない。
+
+## lint で守れる範囲
+
+lint で確かめられるのは次の範囲まで。残りはレビューで確かめる。
+
+| SOLID | lint で確かめること | レビューで確かめること |
+|---|---|---|
+| 単一責任(S) | なし | 1つのファイル、slice、usecase が、複数の理由で変わらないか |
+| 開放閉鎖(O) | なし | 実装の追加が、使う側の変更なしでできるか |
+| リスコフの置換(L) | なし(型の不一致は `tsc` が検出) | 実装や偽物が、port の約束(例外、冪等性)を守るか |
+| インターフェース分離(I) | 画面側が書き込みの port を使わないこと | port と公開 API が、使う側に不要なものを持たないか |
+| 依存性逆転(D) | 依存の向き、実装を組み立ての外で import しないこと | port が使う側の言葉で定義されているか |
 
 以降は、作業の途中と終わりに、当てはまる兆候がないかを確かめて戻す。
 

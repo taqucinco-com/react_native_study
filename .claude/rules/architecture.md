@@ -29,8 +29,8 @@ src/配下のコードはFSDに従うこと。ただしテストコードは場�
 | ~processes~ | 現在は非推奨 |
 | pages | appフォルダとしてすでにRNのエコシステムに組み込まれている |
 | ~widgets~ | 本件では採用しない、公式のガイドでも非推奨 |
-| features | アプリケーションドメインロジック、何をどう提供するのか、動詞が中心 |
-| entities | ビジネスドメインロジック、何がこのビジネスを構築するものが、名詞が中心 |
+| features | アプリケーションドメインロジック、何をどう提供するのか、動詞が中心になることが多い |
+| entities | ビジネスドメインロジック、何がこのビジネスを構築するものが、名詞が中心になることが多い |
 | shared | 外界との境界やフレームワークの土台 |
 
 ### [依存ルール](https://fsd.how/docs/reference/layers/#import-rule-on-layers)
@@ -334,15 +334,9 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 
 - story は `src/_app/di/container.ts` と `infrastructure/` を使えない(`expo-sqlite` が web のビルドに失敗する)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
 
-## ガードレール(lint)
+## 依存のルール
 
-依存の規則は lint のエラーにして、確定的に外れないようにする。
-
-| 役割 | ファイル |
-|---|---|
-| ルール | `eslint-rules/architecture.js` |
-| 適用 | `eslint.config.js` |
-| 効いていることの確認 | `__tests__/lint/architecture-test.js`(`npm run test:architecture`) |
+これらの規則は lint(`eslint-rules/architecture.js`)で強制する。仕組み、規則を変えるときの手順、外れたときの戻し方は `guardrail.md` に従う。
 
 - **層の順序**: `_app → app(pages)→ features → entities → shared` の向きにだけ import できる。
   - `_app` と shared の中は、例外的に依存してよい。
@@ -350,38 +344,18 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
   - `_app` を使ってよいルートは、`src/app/_layout.tsx` だけ。
 - **同じ層の slice**: features と entities では、ほかの slice を import できない。
   - 例外は entities の `@x/<使う側の slice>.ts`(cross-import)で、その名前の slice からだけ使える(例: `@/entities/pokemon/@x/pokeball` は `entities/pokeball` だけ)。
-  - `@x` を置けるのは entities だけ(`CROSS_IMPORT_LAYERS`)。FSD の公式も entities に限っている。features どうしは `@x` でもつながない。
-  - `@x` のファイルに書けるのは、同じ slice の `model/` の型の再公開(`export type { X } from '../model/x'`)だけ。定義、値の再公開、`export *` はエラーになる。`@x` を、slice をまたぐ禁止の抜け道にしないため。
+  - `@x` を置けるのは entities だけ。FSD の公式も entities に限っている。features どうしは `@x` でもつながない。
+  - `@x` のファイルに書けるのは、同じ slice の `model/` の型の再公開(`export type { X } from '../model/x'`)だけ。定義、値の再公開、`export *` は書かない。`@x` を、slice をまたぐ禁止の抜け道にしないため。
 - **公開 API**: slice(shared は segment)の外からは、`@/<層>/<slice>` の `index.ts` だけを import できる。
   - slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)。
-  - すべての slice、shared の segment、`infrastructure/` に `index.ts` があることも、テストで確かめる。
-- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config`、`infrastructure` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている(`eslint-rules/architecture.js` の `SEGMENTS`)。
+  - すべての slice、shared の segment、`infrastructure/` に `index.ts` を置く。
+- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config`、`infrastructure` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている。
   - `model/` は、同じ slice の `api/`、`ui/`、`infrastructure/` を使えない。
   - `infrastructure/` を使えるのは、`infrastructure/` だけ。
 - **port の実装**: `infrastructure/` の入口は、組み立て(`src/_app/di/`)だけが import できる。
 - **model の純粋さ**: features と entities の `model/` は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - **実装のライブラリ**: 通信(`fetch` など)は `infrastructure/` だけで使える。
-  - `INFRASTRUCTURE_PACKAGES`(`expo-sqlite`、`expo-crypto`、`zod`)も `infrastructure/` だけで使える。例外は zod で、`shared/api` と entities の `model/` でも使える。
-  - 保存や通信のライブラリを足したら、この一覧に足す。
-- **書き込みの port**: `WRITE_PORTS`(`PokeBallRepository`)は、features(usecase)と `_app` だけが使える。書き込みの port を足したら、この一覧に足す。
-- **どの層にも属さないファイル**(`src/utils/` など)は、エラーになる。
-- **対象**は `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。
-- `import()` と `require` の指定は、文字列で直接書く。対象のフォルダでは `eslint-disable` などのコメントは効かない。
-- ルールを緩めて通さない。規則を変えるときは、この節、ルール、テストを一緒に直す。
-
-ルールとテストを一緒に書き換えると lint もテストも通るので、ガードレール自体の変更は次の仕組みで目立たせ、人がレビューで確かめる。
-
-- 規則を変えるときは、ルール、テスト、この節を一緒に直し、PR で人が確かめる(Claude Code が編集できないようにはしていない)。
-- ガードレールのファイル(上の3つ、`.claude/`、`REVIEW.md`、`AGENTS.md`、`package.json`、`.github/`)を変えた PR には、CI の `guardrail-notice` ジョブが警告を出す(失敗にはしない)。
-- 同じファイルの持ち主を `.github/CODEOWNERS` に書き、変更を通知する。一覧を変えるときは、`CODEOWNERS` と `.github/workflows/guardrail-notice.yml` を一緒に直す。
-- `main` はルールセットで守る。PR を必須にし、CI の `check` と `vrt` が通らないとマージできない。force push と削除はできない。書き込みできる人が1人なので、承認は必須にしていない。
-
-lint で確かめられるのは次の範囲まで。残りはレビューで確かめる。
-
-| SOLID | lint で確かめること | レビューで確かめること |
-|---|---|---|
-| 単一責任(S) | なし | 1つのファイル、slice、usecase が、複数の理由で変わらないか |
-| 開放閉鎖(O) | なし | 実装の追加が、使う側の変更なしでできるか |
-| リスコフの置換(L) | なし(型の不一致は `tsc` が検出) | 実装や偽物が、port の約束(例外、冪等性)を守るか |
-| インターフェース分離(I) | 画面側が書き込みの port を使わないこと | port と公開 API が、使う側に不要なものを持たないか |
-| 依存性逆転(D) | 依存の向き、実装を組み立ての外で import しないこと | port が使う側の言葉で定義されているか |
+  - `expo-sqlite`、`expo-crypto`、`zod` も `infrastructure/` だけで使える。例外は zod で、`shared/api` と entities の `model/` でも使える。
+- **書き込みの port**: `PokeBallRepository` などの書き込みできる port は、features(usecase)と `_app` だけが使える。
+- **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。
+- **対象**: `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。

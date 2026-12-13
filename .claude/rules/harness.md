@@ -87,6 +87,6 @@ paths:
 1. `src/shared/api/endpoints/pokemon.ts` の `pokemonIdFromUrl`(正しい URL と不正な URL)
 2. 解放の mutation(`useReleasePokemonMutation`)の通知、読み直し、失敗
 3. ホーム画面の結合テスト(一覧、捕獲、次ページ、オフライン)
-4. `fetchHttpClient` の HTTP エラー応答
+4. `createFetchHttpClient`(`src/shared/api/httpClient.ts`)の HTTP エラー応答
 
 画面から始める場合は、`renderApp` の差し替え対応と、ボール画面の空、一覧、解放、エラーのテストから着手する。

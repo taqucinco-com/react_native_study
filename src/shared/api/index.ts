@@ -6,5 +6,4 @@ export {
   type PokemonClient,
 } from './endpoints/pokemon'
 export { FetchError } from './errors'
-export { createFetchHttpClient } from './fetchHttpClient'
-export { HttpStatusError, type HttpClient } from './httpClient'
+export { createFetchHttpClient, HttpStatusError, type HttpClient } from './httpClient'

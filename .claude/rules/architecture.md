@@ -44,8 +44,10 @@ src/配下のコードはFSDに従うこと。ただしテストコードは場�
     - オーダーはユーザーに紐づくものだが entities/user -> entities/post このような参照はしないこと
     - この場合IDを参照するか@x([cross-import](https://fsd.how/docs/guides/issues/cross-imports/))を使うこと
     - @x は entities だけで使える最後の手段で、渡せるのは型だけ。型以外(関数、定数、部品)が要るときは、shared に移すか、slice を統合するか、features に上げて解く
+    - @x のファイル名は使う側の slice の名前にし、その slice からだけ使う。書けるのは同じ slice の model の型の再公開(`export type { X } from '../model/x'`)だけで、定義、値の再公開、`export *` は書かない
 - app, shared内は例外的に依存してもよい
   - appは全てを統合しているもので、sharedにはビジネスルールがない
+- pages(`src/app/`)どうしは import しない。_app を使ってよいのは、エントリーの `src/app/_layout.tsx` だけ
 
 order.ts
 ```ts
@@ -123,6 +125,7 @@ entities/user/
 
 - Sliceを変更しても外側に影響を与えない
 - 内部のファイルパスを露出させない
+- slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)
 
 ### TIPS
 
@@ -181,15 +184,25 @@ src/
     config/       ← 環境変数・定数
 ```
 
+- features の slice に置ける segment は `model`、`ui`、`lib`、`config` だけ。entities はこれに `api` と `@x` を加える。それ以外の名前(`services/` など)は置けない
+- 同じ slice の中では、`model` は `api` と `ui` を、`api` は `ui` を使えない
+- 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない
+
 ## 方針
 
 ### Domainの定義
 
 ドメインは外部ライブラリに依存しないとされているがZod例外とする。
 
+- entities の `model/` と command(`<名前>Command.ts`)は、外部ライブラリ(zod を除く)と、実行環境への依存(`fetch`、`Date`、`Math.random`、`console` など)を使わない。必要なものは引数で受け取る
+
+### 保存や通信のライブラリ
+
+`expo-sqlite`、`expo-crypto`、`zod` は、shared と entities の `api/` だけで使う(zod は entities の `model/` でも使える)。外部とのやり取りは entities の `api/` か shared に閉じ込め、画面から直接呼ばない。
+
 ### 認証
 
-[認証はsharedに置く](https://fsd.how/docs/guides/issues/excessive-entities/#4-store-authentication-data-in-shared)。あらゆる層から参照されることが多く、また認証の仕組みはアプリケーションのドメインに依存しないため。またユーザーと認証は密接に関連しているが、文脈を切り離すこと。
+[認証はsharedに置く](https://fsd.how/docs/guides/issues/excessive-entities/#4-store-authentication-data-in-shared)。あらゆる層から参照されることが多く、また認証の仕組みはアプリケーションのドメインに依存しないため。またユーザーと認証は密接に関連しているが、文脈を切り離すこと。（その人が「どんな人であるか」と「利用者であるか」は観点が異なる）
 
 ### CRUD
 
@@ -255,6 +268,7 @@ entities/
   - Context に既定値を置かない(渡し忘れを本物で黙って動かさず、エラーにする)。
   - Container 全体を返すフック(`useContainer()` の類)は作らない。取り出せる範囲を1つの依存に限る。
   - これは Service Locator に近い形だと理解したうえで、範囲を狭く保つために採用している。
+- 実装(`.impl`)は、組み立て(`src/_app/di/`)だけが直接 import する。`index.ts`(公開 API)からは出さず、同じ slice(shared は segment)の中で `.impl` を使えるのは、ほかの `.impl` だけ。画面やフックで実装を作ると、DI を素通りしてテストで偽物に差し替えられないため。
 - 依存を足す手順:
   1. 契約(型)と実装を、対の名前のファイルに分けて置く(`xxx.ts` と `xxx.impl.ts`)。entities は slice の `api/` に、shared は segment の直下に置く。契約は `index.ts` から export し、実装は export しない。
   2. 受け口を置き(entities は `api/`、features は `model/`)、slice の `index.ts` から export する。
@@ -272,6 +286,7 @@ entities/
 ```
 
 - 画面は、キャッシュや保存先を直接書き換えない。書き込みは mutation から command を呼び、読み直した結果を query から受け取る。
+  - 書き込みできる型(`PokeBallRepository` など)を使えるのは、features(command)と `_app` だけ。
 - **query**(読み取り): entities の `api/` に `queryOptions` / `infiniteQueryOptions` を置き、依存は引数で受ける。画面は `useQuery` で購読する。読み取りを command に通さない。
 - **command**(書き込み): 業務ルールは entities の `model/`、手順は `features/<slice>/model/` の command(`<名前>Command.ts`)。mutation と受け口も `features/<slice>/model/` に置き、`mutationFn` から command を呼ぶ。features は「何をするか(動詞)」の層なので、`api/` を持たない(backend とのやり取りは entities の `api/`)。
   - command のファイルは純粋に保つ(外部ライブラリと実行環境のグローバルを使わない)。mutation と受け口は React と TanStack Query を使うので、command とは別のファイルに置く。
@@ -304,10 +319,8 @@ entities/
 `src/app/` が FSD の pages に当たる。
 
 - `src/app/` には画面と `_layout.tsx`(と `+not-found.tsx` などの特殊ファイル)だけを置く。`_Item.tsx`、`_components/`、`(comps)/`、`*.test.tsx`、`.ts` の補助ファイルも、すべてルートとして登録される。
-- 画面はルートファイルに直接書く(`screens/` のような中継ファイルを作らない)。ルートを開けば何が表示されるか分かる状態を保つ。
 - そのルートでしか使わない部品は、ファイルが300行を超えない限り同じルートファイル内に書く。
 - 複数のルートで使う部品、共用の見込みがある部品、300行を超えて切り出す部品は、構造の部品なら `shared/ui/`、ドメインの部品なら features か entities の `ui/` に置く(「UI」の節)。
-- タブごとに `Stack` を置いてヘッダーを出す。
 
 ## src の外のフォルダ
 
@@ -321,29 +334,8 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 
 - story は `_app` を使えない。偽物から組み立てて、受け口の Provider で画面に渡す(`_app/di/container.ts` は本物の実装を組み立てるため)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。
 
-## 依存のルール
+## lint での強制
 
-これらの規則は lint(`eslint-rules/architecture.js`)で強制する。仕組み、規則を変えるときの手順、外れたときの戻し方は `guardrail.md` に従う。
+この文書の依存に関する規則(層の順序、slice と `@x`、公開 API、segment、model の純粋さ、ライブラリ、`.impl`、書き込み、置き場所)は、lint(`eslint-rules/architecture.js`)で強制する。仕組み、規則を変えるときの手順、外れたときの戻し方は `guardrail.md` に従う。
 
-- **層の順序**: `_app → app(pages)→ features → entities → shared` の向きにだけ import できる。
-  - `_app` と shared の中は、例外的に依存してよい。
-  - ルート(`src/app/`)どうしは import しない。
-  - `_app` を使ってよいルートは、`src/app/_layout.tsx` だけ。
-- **同じ層の slice**: features と entities では、ほかの slice を import できない。
-  - 例外は entities の `@x/<使う側の slice>.ts`(cross-import)で、その名前の slice からだけ使える(例: `@/entities/pokemon/@x/pokeball` は `entities/pokeball` だけ)。
-  - `@x` を置けるのは entities だけ。FSD の公式も entities に限っている。features どうしは `@x` でもつながない。
-  - `@x` のファイルに書けるのは、同じ slice の `model/` の型の再公開(`export type { X } from '../model/x'`)だけ。定義、値の再公開、`export *` は書かない。`@x` を、slice をまたぐ禁止の抜け道にしないため。
-- **公開 API**: slice(shared は segment)の外からは、`@/<層>/<slice>` の `index.ts` だけを import できる。
-  - slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)。
-  - すべての slice と shared の segment に `index.ts` を置く。
-- **segment**: features の slice に置ける segment は、`model`、`ui`、`lib`、`config` だけ。entities はこれに `api` と `@x` を加える。同じ slice の中の向きも決めている。
-  - `model/` は、同じ slice の `api/`、`ui/` を使えない。
-  - `api/` は、同じ slice の `ui/` を使えない。
-- **infrastructure**: 前のアーキテクチャの用語なので使わない。slice の segment は許可した名前だけなので lint で止まる。shared の segment 名に使っていないかは、レビューで確かめる。
-- **model の純粋さ**: entities の `model/` と command(`<名前>Command.ts`。features の `model/` と `_app` に置く)は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。features の `model/` のほかのファイル(mutation、受け口)は、React と TanStack Query を使える。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
-- **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と entities の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
-  - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは entities の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。
-- **実装(`.impl`)**: 実装は、契約と対の名前に `.impl` を付けたファイルに置き(`uuidGenerator.ts` と `uuidGenerator.impl.ts`)、組み立て(`src/_app/di/`)だけが直接 import する。`index.ts`(公開 API)からは出さない。同じ slice(shared は segment)の中で `.impl` を使えるのは、ほかの `.impl` だけ。画面やフックで実装を作ると、DI を素通りしてテストで偽物に差し替えられないため。
-- **書き込み**: `PokeBallRepository` などの書き込みできる型は、features(command)と `_app` だけが使える。画面は書き込みを command 経由でしか行わない(CQRS)。
-- **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。
-- **対象**: `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。
+- 対象は `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`*.test.ts(x)` と `__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。

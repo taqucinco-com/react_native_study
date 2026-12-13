@@ -3,7 +3,7 @@
  *
  * 禁止する相手を並べるのではなく、許可した相手だけを通す。表にないフォルダやライブラリが
  * 増えたときに、黙って通らないようにするため。
- * 規則の説明は `.claude/rules/architecture.md` の「依存のルール」、仕組みは `.claude/rules/guardrail.md`。
+ * 規則の説明は `.claude/rules/architecture.md`(一覧は「lint での強制」の節)、仕組みは `.claude/rules/guardrail.md`。
  */
 const path = require('node:path')
 

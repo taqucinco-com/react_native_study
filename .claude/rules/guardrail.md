@@ -67,7 +67,7 @@ paths:
 
 ## 設計の依存ルール(lint)
 
-`architecture.md` の「依存のルール」を、lint のエラーにして確定的に守らせる。規則の中身は `architecture.md` に書き、ここには仕組みだけを書く。
+`architecture.md` に書いた依存の規則(「lint での強制」の節に一覧がある)を、lint のエラーにして確定的に守らせる。規則の中身は `architecture.md` に書き、ここには仕組みだけを書く。
 
 | 役割 | ファイル |
 |---|---|
@@ -84,7 +84,7 @@ paths:
   - `INTERFACE_ALLOWED`(`eslint.config.js`): `interface` を使ってよいファイルと理由。足す手順は README の「interface を使いたいとき」。
 - 実装は `.impl` のファイル名で見分ける(一覧は持たない)。実装を組み立てにつないで `.impl` を付け忘れると、`npm run test:architecture` の「組み立てが…すべて実装(.impl)のファイルから」が失敗する。
 - `import()` と `require` の指定は、文字列で直接書く(変数にすると依存を検査できないので、エラーになる)。
-- 規則を変えるときは、`architecture.md` の「依存のルール」、ルール、テストを一緒に直し、PR で人が確かめる。Claude Code が編集できないようにはしていない。
+- 規則を変えるときは、`architecture.md` の該当する節、ルール、テストを一緒に直し、PR で人が確かめる。Claude Code が編集できないようにはしていない。
 
 ## lint で守れる範囲
 

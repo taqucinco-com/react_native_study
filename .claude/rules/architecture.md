@@ -331,7 +331,7 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 | フォルダ | 置くもの | import してよいもの | 使ってよい側 |
 |---|---|---|---|
 | `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | `infrastructure/` の segment(表示の更新を port の実装として行う) |
-| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、`infrastructure/` の segment |
+| `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、`infrastructure/` の segment(`@/modules/<名前>/src/...` の別名で import する) |
 | `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`src/_app/di/` の `DependenciesProvider` と型、`__tests__/unit/support` の偽物 | なし |
 
 - story は `src/_app/di/container.ts` と slice の `infrastructure/` を使えない(`expo-sqlite` が web のビルドに失敗する)。`jest.fn()` を使う偽物は web で動かないので、その代わりは `stories/` に置く。

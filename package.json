@@ -86,6 +86,7 @@
     "moduleNameMapper": {
       "\\.css$": "<rootDir>/__tests__/integration/support/styleStub.js",
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
+      "^@/modules/(.*)$": "<rootDir>/modules/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
     },
     "testMatch": [

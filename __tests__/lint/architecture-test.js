@@ -181,8 +181,11 @@ const REJECTED = [
   ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/entities/pokeball/infrastructure'"],
   ['src/app/probe.tsx', load('../../widgets/MyWidget')],
   ['src/entities/pokeball/api/probe.ts', load('../../../../widgets/MyWidget')],
-  // modules/: port の実装(infrastructure)からだけ使う。modules/ もアプリの層に依存しない
+  // modules/: shared と slice の infrastructure からだけ使う。modules/ もアプリの層に依存しない
   ['src/app/probe.tsx', load('../../modules/battery/src/BatteryModule')],
+  ['src/app/probe.tsx', load('@/modules/battery/src/BatteryModule')],
+  ['src/entities/pokemon/api/probe.ts', load('@/modules/battery/src/BatteryModule')],
+  ['src/features/pokeball/model/probe.ts', load('@/modules/battery/src/BatteryModule')],
   ['src/entities/pokemon/model/probe.ts', load('../../../../modules/battery/src/BatteryModule')],
   ['modules/battery/src/probe.ts', load('@/shared/api')],
   ['modules/battery/src/probe.ts', load('expo-sqlite')],
@@ -298,6 +301,8 @@ const ACCEPTED = [
   ['widgets/probe.tsx', load('expo-widgets')],
   ['src/entities/pokeball/infrastructure/probe.ts', load('../../../../widgets/MyWidget')],
   ['src/shared/device/probe.ts', load('../../../modules/battery/src/BatteryModule')],
+  ['src/shared/device/probe.ts', load('@/modules/battery/src/BatteryModule')],
+  ['src/entities/pokeball/infrastructure/probe.ts', load('@/modules/battery/src/BatteryModule')],
   ['modules/battery/src/probe.ts', load('expo')],
   ['stories/settings/stories.tsx', load('@/app/(tabs)/settings')],
   ['stories/settings/stories.tsx', load('@/_app/di/DependenciesProvider')],

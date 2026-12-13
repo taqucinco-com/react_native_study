@@ -98,7 +98,10 @@ function describe(file) {
 
 /** import の指定を、プロジェクト内のパスにする。外部ライブラリは null */
 function resolveLocal(specifier, file) {
-  if (specifier.startsWith('@/assets/')) return path.posix.normalize(specifier.slice(2))
+  // src の外を指す別名(tsconfig.json の paths)。@/ より先に読み替える
+  if (specifier.startsWith('@/assets/') || specifier.startsWith('@/modules/')) {
+    return path.posix.normalize(specifier.slice(2))
+  }
   if (specifier.startsWith('@/')) return path.posix.normalize(`src/${specifier.slice(2)}`)
   if (specifier.startsWith('.')) return path.posix.join(path.posix.dirname(file), specifier)
   if (specifier.startsWith('/')) return toPosix(path.relative(ROOT, specifier))

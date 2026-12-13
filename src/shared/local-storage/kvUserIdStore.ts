@@ -1,6 +1,6 @@
 import Storage from 'expo-sqlite/kv-store'
 
-import type { UserIdStore } from './userIdStore'
+import type { UserIdStore } from '@/shared/auth'
 
 const KEY = 'user_id'
 

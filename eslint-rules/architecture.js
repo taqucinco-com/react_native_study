@@ -276,12 +276,17 @@ module.exports = {
         if (to.layer !== 'modules') report('layer', { to: to.layer })
         return
       }
-      if (to.layer === 'widgets' || to.layer === 'modules') {
-        // ウィジェットの表示とネイティブのモジュールは、slice の api segment の実装から使う。
-        // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)からも使える
+      if (to.layer === 'widgets') {
+        // 端末のホーム画面のウィジェットは見た目なので、slice の ui segment から表示を更新する
+        if (!(SLICED.includes(from.layer) && from.segment === 'ui')) {
+          report('layer', { to: to.layer })
+        }
+        return
+      }
+      if (to.layer === 'modules') {
+        // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)と slice の api segment から使う
         const byApi = SLICED.includes(from.layer) && from.segment === 'api'
-        const byShared = to.layer === 'modules' && from.layer === 'shared'
-        if (!byApi && !byShared) report('layer', { to: to.layer })
+        if (!byApi && from.layer !== 'shared') report('layer', { to: to.layer })
         return
       }
       if (to.layer === 'assets') {

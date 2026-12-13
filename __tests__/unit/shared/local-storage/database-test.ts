@@ -1,4 +1,4 @@
-import { createDatabaseProvider } from '@/entities/pokeball/api/database'
+import { createDatabaseProvider } from '@/shared/local-storage/database'
 
 import { createFakeDatabase } from '../../support/fakeDatabase'
 

@@ -178,7 +178,7 @@ const REJECTED = [
   ['widgets/probe.tsx', load('expo-sqlite')],
   ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/_app/di/container'"],
   ['src/app/probe.tsx', load('../../widgets/MyWidget')],
-  ['src/entities/pokeball/ui/probe.tsx', load('../../../../widgets/MyWidget')],
+  ['src/entities/pokeball/api/probe.ts', load('../../../../widgets/MyWidget')],
   // modules/: shared と slice の api segment からだけ使う。modules/ もアプリの層に依存しない
   ['src/app/probe.tsx', load('../../modules/battery/src/BatteryModule')],
   ['src/app/probe.tsx', load('@/modules/battery/src/BatteryModule')],
@@ -295,7 +295,7 @@ const ACCEPTED = [
   ['widgets/probe.tsx', load('@/shared/config')],
   ['widgets/probe.tsx', "export type { PokeBallSummary } from '@/entities/pokeball'"],
   ['widgets/probe.tsx', load('expo-widgets')],
-  ['src/entities/pokeball/api/probe.ts', load('../../../../widgets/MyWidget')],
+  ['src/entities/pokeball/ui/probe.tsx', load('../../../../widgets/MyWidget')],
   ['src/shared/device/probe.ts', load('../../../modules/battery/src/BatteryModule')],
   ['src/shared/device/probe.ts', load('@/modules/battery/src/BatteryModule')],
   ['src/entities/pokeball/api/probe.ts', load('@/modules/battery/src/BatteryModule')],

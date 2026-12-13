@@ -29,6 +29,12 @@ const SEGMENTS = {
   '@x': ['model'],
 }
 
+/**
+ * cross-import(@x)を置ける層。FSD の公式も entities に限り、最後の手段としている。
+ * features どうしの依存は、@x ではなく、下の層に移すか、slice を統合して解く。
+ */
+const CROSS_IMPORT_LAYERS = ['entities']
+
 /** 実装の詳細なので、infrastructure の segment(と下の例外)だけが使うライブラリ */
 const INFRASTRUCTURE_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 
@@ -79,6 +85,7 @@ function describe(file) {
     if (SLICED.includes(first)) {
       if (third === undefined) return { layer: first, unit, slice: second, entry: 'public' }
       if (!Object.hasOwn(SEGMENTS, third)) return null
+      if (third === '@x' && !CROSS_IMPORT_LAYERS.includes(first)) return null
       const entry = parts.length === 4 && third === 'infrastructure' ? 'infrastructure' : null
       return { layer: first, unit, slice: second, segment: third, entry, rest: parts.slice(4) }
     }
@@ -143,6 +150,8 @@ module.exports = {
       crossSlice:
         '同じ層のほかの slice は import できません。ID で参照するか、@x(cross-import)を使ってください: {{specifier}}',
       crossImport: '@x/{{name}} は、{{layer}}/{{name}} からだけ使えます: {{specifier}}',
+      crossImportContent:
+        "@x に書けるのは、同じ slice の model の型の再公開(export type { X } from '../model/x')だけです。定義は model に置き、値が要るなら slice の境界を見直してください。",
       publicApi:
         'slice(shared は segment)の外からは公開 API(index.ts)だけを import してください。内部のファイルを直接指定しています: {{specifier}}',
       selfAlias:
@@ -311,7 +320,25 @@ module.exports = {
       checkLayers(node, local, to, report)
     }
 
+    /**
+     * @x は、ほかの entities に向けた例外の入口。型だけを渡し、実行時の依存と定義を持ち込ませない。
+     * 書けるのは `export type { X } from '../model/x'`(`export { type X }` も可)だけ。
+     */
+    function checkCrossImportFile(program) {
+      for (const statement of program.body) {
+        const source = statement.type === 'ExportNamedDeclaration' ? statement.source : null
+        const target = source && describe(resolveLocal(String(source.value), file) ?? '')
+        const ok =
+          source &&
+          isTypeOnly(statement) &&
+          target?.unit === from.unit &&
+          target?.segment === 'model'
+        if (!ok) context.report({ node: statement, messageId: 'crossImportContent' })
+      }
+    }
+
     return {
+      ...(from.segment === '@x' ? { Program: checkCrossImportFile } : {}),
       ImportDeclaration: (node) => check(node, node.source),
       ExportAllDeclaration: (node) => check(node, node.source),
       ExportNamedDeclaration: (node) => {

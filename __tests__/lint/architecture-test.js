@@ -65,6 +65,38 @@ const REJECTED = [
   ['src/entities/user/model/probe.ts', load('@/entities/pokemon/@x/pokeball')],
   ['src/features/pokeball/model/probe.ts', load('@/entities/pokemon/@x/pokeball')],
   ['src/app/probe.tsx', load('@/entities/pokemon/@x/pokeball')],
+  // @x に書けるのは、同じ slice の model の型の再公開だけ
+  ['src/entities/pokemon/@x/pokeball.ts', "export { extractPokemonId } from '../model/pokemon'"],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export { extractPokemonId, type PokemonResource } from '../model/pokemon'",
+  ],
+  ['src/entities/pokemon/@x/pokeball.ts', "export * from '../model/pokemon'"],
+  ['src/entities/pokemon/@x/pokeball.ts', "export type * from '../model/pokemon'"],
+  ['src/entities/pokemon/@x/pokeball.ts', 'export type PokemonId = number'],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export const isPikachu = (n: string) => n === 'pikachu'",
+  ],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "import type { PokemonResource } from '../model/pokemon'\n\nexport type { PokemonResource }",
+  ],
+  ['src/entities/pokemon/@x/pokeball.ts', load('../model/pokemon')],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export type { PokemonDetail } from '../api/pokemonQueries'",
+  ],
+  ['src/entities/pokemon/@x/pokeball.ts', "export type { HttpClient } from '@/shared/api'"],
+  // @x を置けるのは entities だけ。features どうしは @x でもつながない
+  [
+    'src/features/register-user/@x/pokeball.ts',
+    "export type { RegisterUser } from '../model/registerUserUseCase'",
+  ],
+  [
+    'src/features/pokeball/model/probe.ts',
+    "import type { RegisterUser } from '@/features/register-user/@x/pokeball'",
+  ],
   // 公開 API(index.ts)を通さない import
   ['src/app/probe.tsx', load('@/entities/pokemon/model/pokemon')],
   ['src/app/probe.tsx', load('@/shared/ui/ErrorView')],
@@ -218,16 +250,27 @@ const ACCEPTED = [
   ['src/shared/ui/probe.ts', load('@/shared/config')],
   ['src/_app/probe.tsx', load('@/features/register-user')],
   ['src/app/_layout.tsx', "export { default } from '@/_app/RootLayout'"],
-  // cross-import(@x)
+  // cross-import(@x): entities の model の型を、名前の slice に再公開する
   [
     'src/entities/pokeball/model/probe.ts',
     "import type { PokemonResource } from '@/entities/pokemon/@x/pokeball'",
+  ],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export type { PokemonResource } from '../model/pokemon'",
+  ],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "export { type PokemonResource } from '../model/pokemon'",
+  ],
+  [
+    'src/entities/pokemon/@x/pokeball.ts',
+    "// 捕獲したポケモンを指す型\nexport type { PokemonResource } from '../model/pokemon'",
   ],
   // 同じ slice の中の相対パスと、segment の向き
   ['src/entities/pokemon/api/probe.ts', load('../model/pokemon')],
   ['src/entities/pokemon/ui/probe.tsx', load('../api/pokemonQueries')],
   ['src/entities/pokemon/infrastructure/probe.ts', load('../model/pokemon')],
-  ['src/entities/pokemon/@x/probe.ts', load('../model/pokemon')],
   ['src/entities/pokemon/index.ts', "export { usePokemonList } from './api/pokemonQueries'"],
   ['src/entities/pokemon/infrastructure/index.ts', "export * from './pokemonRepository'"],
   ['src/shared/api/endpoints/probe.ts', load('../generated/pokeapi')],

@@ -43,6 +43,7 @@ src/配下のコードはFSDに従うこと。ただしテストコードは場�
   - e.g.
     - オーダーはユーザーに紐づくものだが entities/user -> entities/post このような参照はしないこと
     - この場合IDを参照するか@x([cross-import](https://fsd.how/docs/guides/issues/cross-imports/))を使うこと
+    - @x は entities だけで使える最後の手段で、渡せるのは型だけ。型以外(関数、定数、部品)が要るときは、shared に移すか、slice を統合するか、features に上げて解く
 - app, shared内は例外的に依存してもよい
   - appは全てを統合しているもので、sharedにはビジネスルールがない
 
@@ -56,14 +57,19 @@ export interface Order {
 
 もしくは
 
-entities/user/@x/type.ts
+entities/user/model/user.ts(定義は model に置く)
 ```ts
 export type UserId = string;
 ```
 
-order.ts
+entities/user/@x/order.ts(ファイル名は、使う側の slice の名前にする。model の型を再公開するだけ)
 ```ts
-import { UserId } from '@entities/user/@x/type';
+export type { UserId } from '../model/user';
+```
+
+entities/order/model/order.ts
+```ts
+import type { UserId } from '@/entities/user/@x/order';
 
 export interface Order {
   id: string;
@@ -102,7 +108,7 @@ GOODを実現するために、以下のようなindex.tsを配置する
 
 index.ts
 ```ts
-export { UserAvatar } from "@/entities/user/ui/UserAvatar";
+export { UserAvatar } from './ui/UserAvatar';
 ```
 
 ```
@@ -124,7 +130,7 @@ entities/user/
 
 index.ts
 ```ts
-export { Form as AuthForm } from '@/features/auth-form/ui/Form';
+export { Form as AuthForm } from './ui/Form';
 ```
 
 外部から参照
@@ -149,7 +155,7 @@ export type { UserId } from './model/types';
 
 ## [segment](https://fsd.how/docs/reference/slices-segments/#segments)
 
-最後のレベルであり、ードを技術的な性質に基づいてグループ化すること。技術的な性質ごとに自由に区切ってよい。
+最後のレベルであり、コードを技術的な性質に基づいてグループ化すること。技術的な性質ごとに自由に区切ってよい。
 
 e.g.
 
@@ -201,7 +207,7 @@ shared/
 FSD準拠を前提に関心事の対象ごとに以下のような整理を行う。
 
 | 関心事 | 対象 | ディレクトリ例 | 命名の例 |
-|---|---|---|
+|---|---|---|---|
 | 構造 | ボタン、テキスト、アイコンなどの基礎的UIコンポーネント | shared/ui | Carousel, ToastContext |
 | ドメイン | ビジネスロジックを含むUIコンポーネント | features/users/ui | UserNameTextBox, SearchOrderField |
 
@@ -229,10 +235,10 @@ features/
   orders/
     ui/
       SearchOrderSelectBox.tsx
-  entities/
-    user/
-      ui/
-        UserTextBox.tsx
+entities/
+  user/
+    ui/
+      UserTextBox.tsx
 ```
 
 ### port
@@ -344,10 +350,12 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
   - `_app` を使ってよいルートは、`src/app/_layout.tsx` だけ。
 - **同じ層の slice**: features と entities では、ほかの slice を import できない。
   - 例外は entities の `@x/<使う側の slice>.ts`(cross-import)で、その名前の slice からだけ使える(例: `@/entities/pokemon/@x/pokeball` は `entities/pokeball` だけ)。
+  - `@x` を置けるのは entities だけ(`CROSS_IMPORT_LAYERS`)。FSD の公式も entities に限っている。features どうしは `@x` でもつながない。
+  - `@x` のファイルに書けるのは、同じ slice の `model/` の型の再公開(`export type { X } from '../model/x'`)だけ。定義、値の再公開、`export *` はエラーになる。`@x` を、slice をまたぐ禁止の抜け道にしないため。
 - **公開 API**: slice(shared は segment)の外からは、`@/<層>/<slice>` の `index.ts` だけを import できる。
   - slice の中は相対パスで書き、自分の `index.ts` や `@/` を通さない(循環を防ぐ)。
   - すべての slice、shared の segment、`infrastructure/` に `index.ts` があることも、テストで確かめる。
-- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config`、`infrastructure`、`@x` だけ。同じ slice の中の向きも決めている(`eslint-rules/architecture.js` の `SEGMENTS`)。
+- **segment**: features と entities の slice に置ける segment は、`model`、`api`、`ui`、`lib`、`config`、`infrastructure` だけ(entities はこれに `@x` を加える)。同じ slice の中の向きも決めている(`eslint-rules/architecture.js` の `SEGMENTS`)。
   - `model/` は、同じ slice の `api/`、`ui/`、`infrastructure/` を使えない。
   - `infrastructure/` を使えるのは、`infrastructure/` だけ。
 - **port の実装**: `infrastructure/` の入口は、組み立て(`src/_app/di/`)だけが import できる。

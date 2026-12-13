@@ -33,7 +33,7 @@ npx jest
 npx expo start --go     # Expo Go で起動(expo-dev-client が入っているため、--go なしでは開発ビルドが対象)
 ```
 
-この一部は自動でも実行する(詳しくは `.claude/rules/guardrail.md` の「自動で働くガードレール」)。jest は自動では実行しないので、終える前に自分で実行する。
+この一部は、git のフック(lefthook)と Claude Code の hook で自動でも実行する(下記)。CI でもすべて実行する。jest は自動では実行しないので、終える前に自分で実行する。
 
 ```bash
 npx lefthook run pre-commit   # git commit の前に走るもの: ステージしたファイルに Prettier と ESLint

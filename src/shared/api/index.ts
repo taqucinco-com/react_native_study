@@ -1,6 +1,5 @@
 export {
   createPokemonEndpoints,
-  type DtoMatchesSpec,
   type PokemonPageDto,
   type PokemonDetailDto,
   type PokemonEndpoints,

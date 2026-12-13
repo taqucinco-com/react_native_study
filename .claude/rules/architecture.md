@@ -241,14 +241,9 @@ entities/
       UserTextBox.tsx
 ```
 
-### port
+### 実装の置き場所
 
-外部(API、DB、端末の機能)とのやり取りは、port(interface)を通す。業務ルールとテストを外部から切り離すため。
-
-- port は使う側の slice の `model/` に置き、使う側の言葉で名前を付ける(`PokeBallRepository.insert(pokemon)`。`SqliteClient.run(sql)` にしない)。`ports/` というフォルダは作らない。
-- interface を作るのは差し替えたい境界だけ(通信、DB、保存、時刻や UUID、Analytics)。ただの計算関数には作らない。
-- 読み取り側には書き込めない port を渡す(例: `PokeBallReader` は `getAll()` だけ。`PokeBallRepository` がそれを継承して書き込みを足す)。
-- 実装は、backend や端末とのやり取りを担う場所に置く。
+- 外部(API、DB、端末の機能)とやり取りする実装は、backend や端末とのやり取りを担う場所に置く。
   - entities と features: 同じ slice の `api/` に置き、slice の `index.ts` から公開する(例: `entities/pokeball/api/sqlitePokeBallRepository.ts`)。DTO から entity への変換(mapper)も `api/` に置く(例: `entities/pokemon/api/pokemonMapper.ts`)。
   - shared: segment の直下に置き、segment の `index.ts` から公開する(例: `shared/api/fetchHttpClient.ts`、`shared/auth/kvUserIdStore.ts`)。
   - `infrastructure/` は前のアーキテクチャ(レイヤード)の用語なので、FSD では作らない。
@@ -256,9 +251,9 @@ entities/
 
 ```
 entities/pokeball/
-  model/   pokeBall.ts(上限の規則)、pokeBallRepository.ts(port)
+  model/   pokeBall.ts(上限の規則)、pokeBallRepository.ts(usecase が使う型)
   api/     pokeBallQueries.ts(query)、pokeBallReaderContext.ts(受け口)、
-           sqlitePokeBallRepository.ts(port の実装)、database.ts
+           sqlitePokeBallRepository.ts(SQLite の実装)、database.ts
   index.ts 公開 API
 ```
 
@@ -273,20 +268,19 @@ entities/pokeball/
   - Container 全体を返すフック(`useContainer()` の類)は作らない。取り出せる範囲を1つの依存に限る。
   - これは Service Locator に近い形だと理解したうえで、範囲を狭く保つために採用している。
 - 依存を足す手順:
-  1. slice の `model/` に port を定義する。
-  2. 実装を置く。entities と features は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
-  3. `api/` に受け口を置き、slice の `index.ts` から export する。
-  4. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。
-  5. 結合テストの偽の Container(`__tests__/integration/support/renderApp.tsx`)にも足す。
+  1. 実装を置く。entities と features は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
+  2. `api/` に受け口を置き、slice の `index.ts` から export する。
+  3. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。
+  4. 結合テストの偽の Container(`__tests__/integration/support/renderApp.tsx`)にも足す。
 
 ## CQRSと単一方向データフロー
 
 読み取り(query)と書き込み(command)を分け、データは一方向に流す。
 
 ```
-画面(app)──操作──▶ mutation(features/*/api)──▶ usecase(features/*/model)──▶ 書き込みの port
+画面(app)──操作──▶ mutation(features/*/api)──▶ usecase(features/*/model)──▶ 保存先への書き込み
    ▲                                                                                │
-   └── useQuery(entities/*/api)◀── 読み取りの port ◀── invalidate(mutation の onSettled)
+   └── useQuery(entities/*/api)◀── 保存先からの読み取り ◀── invalidate(mutation の onSettled)
 ```
 
 - 画面は、キャッシュや保存先を直接書き換えない。書き込みは mutation から usecase を呼び、読み直した結果を query から受け取る。
@@ -331,7 +325,7 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 
 | フォルダ | 置くもの | import してよいもの | 使ってよい側 |
 |---|---|---|---|
-| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | slice の `api/`(表示の更新を port の実装として行う) |
+| `widgets/` | 端末のウィジェットの見た目(expo-widgets)。アプリとは別の環境で描く。FSD の widgets 層とは別物 | `widgets/`、`@/shared/config`、`@/shared/lib`、assets、entities の型、UI のライブラリ | slice の `api/`(表示を更新する実装) |
 | `modules/` | ローカルの Expo モジュール(`create-expo-module --local`)。`<名前>/src/` が JS 側の窓口で、Kotlin は `<名前>/android/`、Swift は `<名前>/ios/` に置く。prebuild の autolinking でアプリに組み込まれる | `modules/`、`expo` などの UI のライブラリ | shared と、slice の `api/`(`@/modules/<名前>/src/...` の別名で import する) |
 | `stories/`、`.storybook/` | story と Storybook の設定 | `src/app/` のルート、features、entities、shared の公開 API、`src/_app/di/` の `DependenciesProvider` と型、`__tests__/unit/support` の偽物 | なし |
 
@@ -358,7 +352,7 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 - **infrastructure**: 前のアーキテクチャの用語なので、slice の segment にも shared の中にも `infrastructure/` を作らない。
 - **model の純粋さ**: features と entities の `model/` は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と slice の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
-  - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは port の実装に閉じ込め、画面や query から直接呼ばない。
-- **書き込みの port**: `PokeBallRepository` などの書き込みできる port は、features(usecase)と `_app` だけが使える。
+  - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは slice の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。
+- **書き込み**: `PokeBallRepository` などの書き込みできる型は、features(usecase)と `_app` だけが使える。画面は書き込みを usecase 経由でしか行わない(CQRS)。
 - **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。
 - **対象**: `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。

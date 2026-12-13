@@ -12,9 +12,9 @@ import { useState } from 'react'
 import { pokemonIdFromUrl } from '@/shared/api'
 import { useSnackbar } from '@/shared/ui'
 
+import type { PokemonRepository } from './pokemonRepository'
 import { usePokemonRepository } from './pokemonRepositoryContext'
 import type { PokemonDetail, PokemonResource } from '../model/pokemon'
-import type { PokemonRepository } from '../model/pokemonRepository'
 
 export const PAGE_SIZE = 50
 

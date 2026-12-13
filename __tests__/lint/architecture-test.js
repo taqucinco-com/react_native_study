@@ -159,7 +159,7 @@ const REJECTED = [
   ['src/app/probe.tsx', load('expo-sqlite/kv-store')],
   ['src/entities/pokeball/ui/probe.tsx', load('expo-sqlite')],
   ['src/features/pokeball/ui/probe.tsx', load('zod')],
-  // 書き込みできる port
+  // 書き込みできる型
   ['src/app/probe.tsx', "export type { PokeBallRepository } from '@/entities/pokeball'"],
   ['src/app/probe.tsx', "export type * from '@/entities/pokeball'"],
   ['src/shared/ui/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
@@ -266,11 +266,11 @@ const ACCEPTED = [
   ['src/entities/pokemon/index.ts', "export { usePokemonList } from './api/pokemonQueries'"],
   ['src/shared/api/endpoints/probe.ts', load('../generated/pokeapi')],
   ['src/shared/api/probe.ts', load('./httpClient')],
-  // port の実装は組み立てで使う
+  // 保存や通信の実装は組み立てで使う
   ['src/_app/di/probe.ts', load('@/entities/pokeball')],
   ['src/_app/di/probe.ts', load('@/shared/api')],
   ['src/_app/di/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
-  // 書き込みできる port は、features の usecase が使う
+  // 書き込みできる型は、features の usecase が使う
   [
     'src/features/pokeball/model/probe.ts',
     "import type { PokeBallRepository } from '@/entities/pokeball'",
@@ -286,7 +286,7 @@ const ACCEPTED = [
   ['src/shared/ui/probe.ts', load('zod')],
   ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
   ['src/_app/probe.tsx', load('expo-splash-screen')],
-  // 通信は、model 以外ならどこでも使える(model は port を通す)
+  // 通信は、model 以外ならどこでも使える(model は引数で受け取る)
   ['src/shared/api/probe.ts', "export const f = () => fetch('https://example.com')"],
   ['src/entities/pokemon/api/probe.ts', "export const f = () => fetch('https://example.com')"],
   ['src/app/probe.tsx', "export const f = () => fetch('https://example.com')"],

@@ -16,14 +16,14 @@ paths:
 目的は、業務ルールを外部(API、DB、端末の機能)や画面の都合から切り離し、差し替えと単体テストができる状態を保つこと。
 
 - 依存は `_app → app(pages)→ features → entities → shared` の向きにする。同じ層のほかの slice は import せず、公開 API(`index.ts`)を通す。
-- 処理を足すときは、置き場所(層、slice、segment)を先に決める。業務ルールは entities の `model/`、状態を変える手順(usecase)は features の `model/`、query と mutation は `api/`、外部とのやり取り(port の実装、DTO の変換)は slice の `api/` か shared、表示は `ui/` と `app/`。
-- 外部の機能が必要になったら、使う側の言葉で port を `model/` に定義し、実装を slice の `api/`(shared は segment の直下)に置いて、`src/_app/di/` で組み立てて渡す。
+- 処理を足すときは、置き場所(層、slice、segment)を先に決める。業務ルールは entities の `model/`、状態を変える手順(usecase)は features の `model/`、query と mutation は `api/`、外部とのやり取り(保存や通信の実装、DTO の変換)は slice の `api/` か shared、表示は `ui/` と `app/`。
+- 外部の機能が必要になったら、実装を slice の `api/`(shared は segment の直下)に置いて、`src/_app/di/` で組み立てて渡す。
 - 抽象は、差し替えたい境界にだけ作る。
 - 状態は、正となる場所(Single Source of Truth)を1つにする。
   - 状態を足す前に、持ち主を決める。判断基準は「正がアプリのメモリの外にあるか」。持ち主の選び方は `architecture.md` の「状態管理」。
   - ほかの場所は、持ち主を参照する(ID だけを持つ、描画時に計算する)。写しを作って同期しない。
   - TanStack Query のキャッシュは外部の正の写しなので、書き込み後は invalidate して読み直す。
-- SOLID のうち lint で確かめられない部分(責任の分け方、拡張のしやすさ、port の約束)は、設計するときに考える。
+- SOLID のうち lint で確かめられない部分(責任の分け方、拡張のしやすさ)は、設計するときに考える。
 
 ## テストの目的
 
@@ -49,7 +49,7 @@ paths:
 
 - 判断は tsx の外に出し、残った表示の分岐は偽の依存で状態を作って確かめる。
 - 条件や計算は、`.ts` の関数やフックに移すと、画面を描画せずに全分岐を試せる。
-- エラーや空の状態は、偽の port で作る。
+- エラーや空の状態は、偽の依存で作る。
 - `renderApp` の偽の依存は、今は固定。状態を作り分けるには、先に引数で差し替えられるようにする。usecase が repository を使うので、捕獲済みの状態からの操作を試すときは repository ごと差し替える。
 
 画面ごとに、次の状態を確かめる。
@@ -66,7 +66,7 @@ paths:
 | 層 | 目安 |
 |---|---|
 | entities と features の `model/` | ほぼ 100% |
-| port の実装の変換、query と mutation のフック | 高め(失敗の経路を含む) |
+| 保存や通信の実装、DTO の変換、query と mutation のフック | 高め(失敗の経路を含む) |
 | 画面と部品 | 数値より、上の状態を確かめたかを重視する |
 
 ディレクトリ単位の `coverageThreshold` は使わず、低下の警告で運用する。必要になったら導入を検討する。

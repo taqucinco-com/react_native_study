@@ -8,7 +8,7 @@ import {
   useRefreshPokemonList,
 } from '@/entities/pokemon/api/pokemonQueries'
 import { PokemonRepositoryProvider } from '@/entities/pokemon/api/pokemonRepositoryContext'
-import type { PokemonRepository } from '@/entities/pokemon/model/pokemonRepository'
+import type { PokemonRepository } from '@/entities/pokemon/api/pokemonRepository'
 import { createSnackbarStore, SnackbarProvider } from '@/shared/ui/snackbarStore'
 
 import { fakePokemonRepository, pokemon } from '../../support/fakes'

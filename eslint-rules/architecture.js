@@ -18,7 +18,7 @@ const SLICED = ['entities', 'features']
 /**
  * slice の中の segment と、同じ slice の中で import してよい segment。
  * model は業務ルールと手順だけを持つ純粋なコード。api は backend や端末とのやり取り(query、mutation、
- * port の実装、DTO の変換)。
+ * 保存や通信の実装、DTO の変換)。
  */
 const SEGMENTS = {
   model: ['model', 'lib', 'config'],
@@ -43,9 +43,9 @@ const PACKAGE_EXCEPTIONS = [
   { where: (u) => u.layer === 'entities' && u.segment === 'model', packages: ['zod'] },
 ]
 
-/** 書き込みができる port(公開 API と名前)。使えるのは features(usecase)と _app(組み立て)だけ */
-const WRITE_PORTS = { 'src/entities/pokeball': ['PokeBallRepository'] }
-const WRITE_PORT_USERS = ['features', '_app']
+/** 書き込みができる型(公開 API と名前)。使えるのは features(usecase)と _app(組み立て)だけ */
+const WRITE_ACCESS = { 'src/entities/pokeball': ['PokeBallRepository'] }
+const WRITE_ACCESS_USERS = ['features', '_app']
 
 /** 組み立てを使ってよいのは、ルートの layout だけ */
 const ROOT_LAYOUT = 'src/app/_layout.tsx'
@@ -165,11 +165,10 @@ module.exports = {
       segment: '{{segment}} は、同じ slice の {{target}} に依存できません: {{specifier}}',
       typeOnly: '{{from}} は {{to}} の型だけを import できます(import type): {{specifier}}',
       package:
-        'model は外部ライブラリを使えません。port を定義し、実装を api segment か shared に置いてください: {{specifier}}',
-      externalPackage:
-        '{{specifier}} は shared と slice の api segment だけが使います。port を通してください。',
-      writePort:
-        '{{from}} は書き込みできる port を使えません。features の usecase を通してください: {{name}}',
+        'model は外部ライブラリを使えません。外部とのやり取りは api segment か shared に置き、引数で受け取ってください: {{specifier}}',
+      externalPackage: '{{specifier}} は shared と slice の api segment だけが使います。',
+      writeAccess:
+        '{{from}} は書き込みできる型を使えません。features の usecase を通してください: {{name}}',
       except: '{{from}} は {{specifier}} を使えません。',
       dynamic: '依存を検査できないので、import と require の指定は文字列で直接書いてください。',
     },
@@ -237,12 +236,12 @@ module.exports = {
         if (!to.entry) return report('publicApi')
       }
 
-      // 書き込みできる port
-      const names = WRITE_PORTS[moduleOf(local)]
-      if (names && !WRITE_PORT_USERS.includes(from.layer)) {
+      // 書き込みできる型
+      const names = WRITE_ACCESS[moduleOf(local)]
+      if (names && !WRITE_ACCESS_USERS.includes(from.layer)) {
         const imported = importedNames(node)
         for (const name of names.filter((n) => !imported || imported.includes(n))) {
-          report('writePort', { name })
+          report('writeAccess', { name })
         }
       }
     }
@@ -278,7 +277,7 @@ module.exports = {
         return
       }
       if (to.layer === 'widgets' || to.layer === 'modules') {
-        // ウィジェットの表示とネイティブのモジュールは、port の実装(slice の api segment)から使う。
+        // ウィジェットの表示とネイティブのモジュールは、slice の api segment の実装から使う。
         // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)からも使える
         const byApi = SLICED.includes(from.layer) && from.segment === 'api'
         const byShared = to.layer === 'modules' && from.layer === 'shared'
@@ -301,11 +300,11 @@ module.exports = {
         }
         if (to.layer === 'pages') return
         if (to.segment === '@x' || !to.entry) return report('publicApi')
-        const names = WRITE_PORTS[moduleOf(local)]
+        const names = WRITE_ACCESS[moduleOf(local)]
         if (names) {
           const imported = importedNames(node)
           for (const name of names.filter((n) => !imported || imported.includes(n))) {
-            report('writePort', { name })
+            report('writeAccess', { name })
           }
         }
         return

@@ -73,18 +73,18 @@ module.exports = defineConfig([
     // 依存の向き: _app → app(pages)→ features → entities → shared
     rules: { 'local/architecture': 'error' },
   },
-  // model は業務ルールと手順だけを持つ純粋なコード。通信や時刻などの実行環境には port を通して触れる
+  // model は業務ルールと手順だけを持つ純粋なコード。通信や時刻などの実行環境には、引数で受け取った依存を通して触れる
   restrictGlobals(
     [MODEL],
     [...NETWORK, 'console', 'crypto', 'Date', 'setTimeout', 'setInterval'],
-    '実行環境に依存する処理は port を通す。',
+    '実行環境に依存する処理は、引数で受け取る(DI)。',
   ),
   {
     files: [MODEL],
     rules: {
       'no-restricted-properties': [
         'error',
-        { object: 'Math', property: 'random', message: '乱数は port を通す。' },
+        { object: 'Math', property: 'random', message: '乱数は、引数で受け取る(DI)。' },
       ],
     },
   },

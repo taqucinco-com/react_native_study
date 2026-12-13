@@ -1,4 +1,4 @@
-import { HttpClient, HttpStatusError } from '../httpClient'
+import { HttpClient, HttpStatusError } from './httpClient'
 
 export function createFetchHttpClient(fetchFn: typeof fetch = fetch): HttpClient {
   return {

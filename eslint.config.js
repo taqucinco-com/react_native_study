@@ -10,16 +10,12 @@ const SOURCE = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
 /** アーキテクチャのルールを適用するフォルダ。層は eslint-rules/architecture.js の describe */
 const LAYERED = '{src,modules,widgets,stories,.storybook}'
 
-/** port の実装(infrastructure の segment)。外部とのやり取りは、ここだけで行う */
-const INFRASTRUCTURE = `src/**/infrastructure/**/*.${SOURCE}`
-
 /** 業務ルールと手順(slice の model の segment)。実行環境に依存しない */
 const MODEL = `src/{entities,features}/*/model/**/*.${SOURCE}`
 
 /** 指定したフォルダで、グローバル経由の依存を禁止する */
-const restrictGlobals = (files, ignores, names, message) => ({
+const restrictGlobals = (files, names, message) => ({
   files,
-  ignores,
   rules: { 'no-restricted-globals': ['error', ...names.map((name) => ({ name, message }))] },
 })
 
@@ -77,15 +73,9 @@ module.exports = defineConfig([
     // 依存の向き: _app → app(pages)→ features → entities → shared
     rules: { 'local/architecture': 'error' },
   },
-  restrictGlobals(
-    [`${LAYERED}/**/*.${SOURCE}`],
-    [INFRASTRUCTURE, MODEL],
-    NETWORK,
-    '通信は infrastructure の segment に置き、port を通して使う。',
-  ),
+  // model は業務ルールと手順だけを持つ純粋なコード。通信や時刻などの実行環境には port を通して触れる
   restrictGlobals(
     [MODEL],
-    [],
     [...NETWORK, 'console', 'crypto', 'Date', 'setTimeout', 'setInterval'],
     '実行環境に依存する処理は port を通す。',
   ),

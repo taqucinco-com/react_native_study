@@ -71,7 +71,7 @@ paths:
 | 役割 | ファイル |
 |---|---|
 | ルール | `eslint-rules/architecture.js`(`local/architecture`) |
-| 適用 | `eslint.config.js`(グローバルの禁止 `no-restricted-globals` と `Math.random` の禁止もここ) |
+| 適用 | `eslint.config.js`(`model/` での実行環境のグローバルと `Math.random` の禁止もここ) |
 | 効いていることの確認 | `__tests__/lint/architecture-test.js`(`npm run test:architecture`) |
 
 - 許可した依存だけを通す。層、slice、segment に当てはまらないファイルは「どの層にも属さない」エラーになる。
@@ -93,7 +93,7 @@ lint で確かめられるのは次の範囲まで。残りはレビューで確
 | 開放閉鎖(O) | なし | 実装の追加が、使う側の変更なしでできるか |
 | リスコフの置換(L) | なし(型の不一致は `tsc` が検出) | 実装や偽物が、port の約束(例外、冪等性)を守るか |
 | インターフェース分離(I) | 画面側が書き込みの port を使わないこと | port と公開 API が、使う側に不要なものを持たないか |
-| 依存性逆転(D) | 依存の向き、実装を組み立ての外で import しないこと | port が使う側の言葉で定義されているか |
+| 依存性逆転(D) | 依存の向き、slice の実装(`infrastructure/`)を組み立ての外で import しないこと | port が使う側の言葉で定義されているか。shared の実装(`createFetchHttpClient` など)を、組み立ての外で作っていないか |
 
 以降は、作業の途中と終わりに、当てはまる兆候がないかを確かめて戻す。
 
@@ -101,11 +101,12 @@ lint で確かめられるのは次の範囲まで。残りはレビューで確
 
 | 外れた兆候 | 戻し方 |
 |---|---|
-| `local/architecture` のエラーが出た | 依存の向きを直す。下の層に移す、公開 API(`index.ts`)に足す、ID で参照する、`@x` を使う、のどれかで直す。外部の処理は port にして、実装を `infrastructure/` に置き、`src/_app/di/` で渡す |
+| `local/architecture` のエラーが出た | 依存の向きを直す。下の層に移す、公開 API(`index.ts`)に足す、ID で参照する、`@x` を使う、のどれかで直す。外部の処理は port にして、実装を slice の `infrastructure/`(shared は segment の直下)に置き、`src/_app/di/` で渡す |
 | 「どの層にも属さない」エラーが出た | 既存の層、slice、segment に置く。新しい segment が必要なら、先に `architecture.md`、`SEGMENTS`、テストを足す |
 | 公開 API(`index.ts`)のない slice や segment を作った(`npm run test:architecture` が失敗する) | `index.ts` を置き、外から使うものだけを export する |
 | ルール、許可の一覧、`eslint.config.js` を緩めて通した | 緩めた変更を戻して、コードの依存を直す |
 | `npm run test:architecture` が失敗した | テストを消さず、ルールを元に戻す |
+| shared の実装(`createFetchHttpClient`、`kvUserIdStore` など)を、画面や query で直接使った(lint では止まらない) | 組み立て(`src/_app/di/`)で作り、受け口から渡す。テストで偽物に差し替えられなくなるため |
 | 業務ルールや書き込みの手順を、画面や mutation に書いた(lint では止まらない) | ルールは entities の `model/`、手順は features の `model/`(usecase)に移す |
 | 同じデータの正が2か所以上になった。例: TanStack Query と Zustand や `useState`、ルートの引数に渡した実体とキャッシュ、端末の保存とメモリ(lint では止まらない) | 持ち主を1つに決め、ほかは参照(ID、`queryOptions`)に置き換える |
 | `useEffect` などで、状態を別の場所へコピーして同期している(lint では止まらない) | 同期の処理を消し、持ち主から直接読む |

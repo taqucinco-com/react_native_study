@@ -1,7 +1,7 @@
 import { createPokemonRepository } from '@/entities/pokemon/infrastructure/pokemonRepository'
 import { FetchError } from '@/shared/api/errors'
 import { HttpStatusError } from '@/shared/api/httpClient'
-import { createFetchHttpClient } from '@/shared/api/infrastructure/fetchHttpClient'
+import { createFetchHttpClient } from '@/shared/api/fetchHttpClient'
 
 describe('PokemonRepository', () => {
   it('limit と offset を付けて一覧を取得する', async () => {

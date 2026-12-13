@@ -115,14 +115,16 @@ const REJECTED = [
   ['src/entities/pokemon/api/probe.ts', load('../infrastructure/pokemonRepository')],
   ['src/entities/pokemon/index.ts', "export * from './infrastructure'"],
   ['src/entities/pokemon/infrastructure/probe.ts', load('../api/pokemonQueries')],
-  ['src/shared/api/probe.ts', load('./infrastructure/fetchHttpClient')],
   // port の実装(infrastructure)は、組み立て(_app/di)だけが使う
   ['src/app/probe.tsx', load('@/entities/pokeball/infrastructure')],
-  ['src/_app/RootLayout.tsx', load('@/shared/api/infrastructure')],
-  ['src/features/pokeball/model/probe.ts', load('@/shared/analytics/infrastructure')],
-  ['src/entities/pokemon/infrastructure/probe.ts', load('@/shared/api/infrastructure')],
+  ['src/_app/RootLayout.tsx', load('@/entities/pokeball/infrastructure')],
+  ['src/features/pokeball/model/probe.ts', load('@/entities/pokeball/infrastructure')],
+  ['src/entities/pokemon/infrastructure/probe.ts', load('@/entities/pokeball/infrastructure')],
   // 層や segment に当てはまらないファイル
   ['src/utils/probe.ts', 'export const value = 1'],
+  // shared は実装も segment の直下に置く。infrastructure/ は作らない
+  ['src/shared/api/infrastructure/probe.ts', 'export const value = 1'],
+  ['src/_app/di/probe.ts', load('@/shared/api/infrastructure')],
   ['src/shared/probe.ts', 'export const value = 1'],
   ['src/entities/probe.ts', 'export const value = 1'],
   ['src/entities/pokemon.ts', 'export const value = 1'],
@@ -159,18 +161,11 @@ const REJECTED = [
   ['src/app/probe.tsx', load('expo-sqlite/kv-store')],
   ['src/entities/pokeball/api/probe.ts', load('expo-sqlite')],
   ['src/features/pokeball/ui/probe.tsx', load('zod')],
-  ['src/shared/ui/probe.ts', load('expo-crypto')],
-  ['src/shared/ui/probe.ts', load('zod')],
   // 書き込みできる port
   ['src/app/probe.tsx', "export type { PokeBallRepository } from '@/entities/pokeball'"],
   ['src/app/probe.tsx', "export type * from '@/entities/pokeball'"],
   ['src/shared/ui/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
   // グローバル経由の依存
-  ['src/app/probe.tsx', "export const f = () => fetch('https://example.com')"],
-  ['src/app/probe.tsx', "export const f = () => globalThis.fetch('https://example.com')"],
-  ['src/shared/api/probe.ts', "export const f = () => fetch('https://example.com')"],
-  ['src/entities/pokemon/api/probe.ts', "export const f = () => fetch('https://example.com')"],
-  ['src/_app/probe.ts', "export const f = () => fetch('https://example.com')"],
   ['src/entities/pokeball/model/probe.ts', 'export const now = () => new Date()'],
   ['src/features/pokeball/model/probe.ts', 'export const random = () => Math.random()'],
   ['src/features/pokeball/model/probe.ts', "export const log = () => console.log('x')"],
@@ -183,13 +178,11 @@ const REJECTED = [
   ['widgets/probe.tsx', load('@/entities/pokeball')],
   ['widgets/probe.tsx', load('@/shared/config/theme')],
   ['widgets/probe.tsx', load('expo-sqlite')],
-  ['widgets/probe.tsx', "export const f = () => fetch('https://example.com')"],
   ['widgets/probe.tsx', "/* eslint-disable */\nimport '@/entities/pokeball/infrastructure'"],
   ['src/app/probe.tsx', load('../../widgets/MyWidget')],
   ['src/entities/pokeball/api/probe.ts', load('../../../../widgets/MyWidget')],
   // modules/: port の実装(infrastructure)からだけ使う。modules/ もアプリの層に依存しない
   ['src/app/probe.tsx', load('../../modules/battery/src/BatteryModule')],
-  ['src/shared/device/probe.ts', load('../../../modules/battery/src/BatteryModule')],
   ['src/entities/pokemon/model/probe.ts', load('../../../../modules/battery/src/BatteryModule')],
   ['modules/battery/src/probe.ts', load('@/shared/api')],
   ['modules/battery/src/probe.ts', load('expo-sqlite')],
@@ -203,8 +196,7 @@ const REJECTED = [
   ['stories/settings/stories.tsx', load('../../widgets/MyWidget')],
   ['stories/settings/stories.tsx', load('expo-sqlite')],
   ['stories/settings/stories.tsx', "export type { PokeBallRepository } from '@/entities/pokeball'"],
-  ['stories/settings/stories.tsx', "export const f = () => fetch('https://example.com')"],
-  ['.storybook/preview.tsx', load('@/shared/api/infrastructure')],
+  ['.storybook/preview.tsx', load('@/entities/pokeball/infrastructure')],
   ['.storybook/preview.tsx', "// eslint-disable-next-line\nimport '@/_app/di/container'"],
 ]
 
@@ -274,10 +266,10 @@ const ACCEPTED = [
   ['src/entities/pokemon/index.ts', "export { usePokemonList } from './api/pokemonQueries'"],
   ['src/entities/pokemon/infrastructure/index.ts', "export * from './pokemonRepository'"],
   ['src/shared/api/endpoints/probe.ts', load('../generated/pokeapi')],
-  ['src/shared/api/infrastructure/probe.ts', load('../httpClient')],
+  ['src/shared/api/probe.ts', load('./httpClient')],
   // port の実装は組み立てで使う
   ['src/_app/di/probe.ts', load('@/entities/pokeball/infrastructure')],
-  ['src/_app/di/probe.ts', load('@/shared/api/infrastructure')],
+  ['src/_app/di/probe.ts', load('@/shared/api')],
   ['src/_app/di/probe.ts', "import type { PokeBallRepository } from '@/entities/pokeball'"],
   // 書き込みできる port は、features の usecase が使う
   [
@@ -289,21 +281,23 @@ const ACCEPTED = [
   ['src/entities/pokemon/model/probe.ts', load('zod')],
   ['src/shared/api/endpoints/probe.ts', load('zod')],
   ['src/entities/pokeball/infrastructure/probe.ts', load('expo-sqlite')],
-  ['src/shared/auth/infrastructure/probe.ts', load('expo-sqlite/kv-store')],
+  // shared は外界との境界なので、保存や通信のライブラリを segment を問わず使える
+  ['src/shared/auth/probe.ts', load('expo-sqlite/kv-store')],
+  ['src/shared/uuid/probe.ts', load('expo-crypto')],
+  ['src/shared/ui/probe.ts', load('zod')],
   ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
   ['src/_app/probe.tsx', load('expo-splash-screen')],
-  // 通信と実行環境は infrastructure で使う
-  ['src/shared/api/infrastructure/probe.ts', "export const f = () => fetch('https://example.com')"],
+  // 通信は、model 以外ならどこでも使える(model は port を通す)
+  ['src/shared/api/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/entities/pokemon/api/probe.ts', "export const f = () => fetch('https://example.com')"],
+  ['src/app/probe.tsx', "export const f = () => fetch('https://example.com')"],
   ['src/entities/pokemon/api/probe.ts', 'export const now = () => new Date()'],
   // src の外の層
   ['widgets/probe.tsx', load('@/shared/config')],
   ['widgets/probe.tsx', "export type { PokeBallSummary } from '@/entities/pokeball'"],
   ['widgets/probe.tsx', load('expo-widgets')],
   ['src/entities/pokeball/infrastructure/probe.ts', load('../../../../widgets/MyWidget')],
-  [
-    'src/shared/device/infrastructure/probe.ts',
-    load('../../../../modules/battery/src/BatteryModule'),
-  ],
+  ['src/shared/device/probe.ts', load('../../../modules/battery/src/BatteryModule')],
   ['modules/battery/src/probe.ts', load('expo')],
   ['stories/settings/stories.tsx', load('@/app/(tabs)/settings')],
   ['stories/settings/stories.tsx', load('@/_app/di/DependenciesProvider')],

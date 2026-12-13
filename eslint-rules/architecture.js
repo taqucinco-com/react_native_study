@@ -35,13 +35,12 @@ const SEGMENTS = {
  */
 const CROSS_IMPORT_LAYERS = ['entities']
 
-/** 実装の詳細なので、infrastructure の segment(と下の例外)だけが使うライブラリ */
+/** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の infrastructure の segment(と下の例外)だけが使う */
 const INFRASTRUCTURE_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 
 /** INFRASTRUCTURE_PACKAGES の例外。architecture.md の「Domain の定義」で zod を認めている */
 const PACKAGE_EXCEPTIONS = [
   { where: (u) => u.layer === 'entities' && u.segment === 'model', packages: ['zod'] },
-  { where: (u) => u.layer === 'shared' && u.unit === 'shared/api', packages: ['zod'] },
 ]
 
 /** 書き込みができる port(公開 API と名前)。使えるのは features(usecase)と _app(組み立て)だけ */
@@ -90,8 +89,9 @@ function describe(file) {
       return { layer: first, unit, slice: second, segment: third, entry, rest: parts.slice(4) }
     }
     if (third === undefined) return { layer: 'shared', unit, entry: 'public' }
-    const entry = parts.length === 4 && third === 'infrastructure' ? 'infrastructure' : null
-    return { layer: 'shared', unit, segment: third, entry }
+    // shared は外界との境界そのものなので、実装も segment の直下に置く。infrastructure/ は作らない
+    if (third === 'infrastructure') return null
+    return { layer: 'shared', unit, segment: third, entry: null }
   }
   return null
 }
@@ -127,7 +127,7 @@ const importedNames = (node) => {
 
 /** 外部ライブラリの扱い。'none' は使えない、'ui' は INFRASTRUCTURE_PACKAGES 以外、'any' はすべて */
 function packagePolicy(from) {
-  if (from.layer === '_app') return 'any'
+  if (from.layer === '_app' || from.layer === 'shared') return 'any'
   if (from.segment === 'infrastructure') return 'any'
   if (SLICED.includes(from.layer) && from.segment === 'model') return 'none'
   return 'ui'
@@ -278,8 +278,10 @@ module.exports = {
         return
       }
       if (to.layer === 'widgets' || to.layer === 'modules') {
-        // ウィジェットの表示とネイティブのモジュールは、port の実装から使う
-        if (from.segment !== 'infrastructure') report('layer', { to: to.layer })
+        // ウィジェットの表示とネイティブのモジュールは、port の実装から使う。
+        // ネイティブのモジュールは端末の機能そのものなので、shared(外界との境界)からも使える
+        const byShared = to.layer === 'modules' && from.layer === 'shared'
+        if (from.segment !== 'infrastructure' && !byShared) report('layer', { to: to.layer })
         return
       }
       if (to.layer === 'assets') {

@@ -1,4 +1,4 @@
-import type { Analytics } from '../analytics'
+import type { Analytics } from './analytics'
 
 /** Firebase などを導入するときは、この実装を差し替える */
 export const consoleAnalytics: Analytics = {

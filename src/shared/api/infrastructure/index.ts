@@ -1,1 +1,0 @@
-export { createFetchHttpClient } from './fetchHttpClient'

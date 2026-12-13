@@ -1,7 +1,6 @@
 export { pokeBallKey, pokeBallOptions, useCapturedPokemons } from './api/pokeBallQueries'
 export { PokeBallReaderProvider, usePokeBallReader } from './api/pokeBallReaderContext'
 export { type PokeBallReader, type PokeBallRepository } from './api/pokeBallRepository'
-export { createSqlitePokeBallRepository } from './api/pokeBallRepository.impl'
 export { PokeBallFullError } from './model/errors'
 export { summarize, isCaptured, assertCanCapture, type PokeBallSummary } from './model/pokeBall'
 export { type PokeBallSummaryPublisher } from './model/pokeBallSummaryPublisher'

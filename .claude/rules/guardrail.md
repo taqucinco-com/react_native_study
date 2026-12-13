@@ -26,6 +26,7 @@ paths:
 | 依存の向き、層ごとに使えるライブラリと実行環境の機能、書き込みできる型(`src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`) | `eslint-rules/architecture.js` と `eslint.config.js` | `npm run lint` | エラー |
 | Promise の扱い漏れ(`onSettled` で invalidate の Promise を返し忘れるなど)、`any`、`@ts-ignore` などのコメント(`src/`) | typescript-eslint の型の情報を使う検査(`eslint.config.js`) | `npm run lint` | エラー |
 | フックの依存配列の漏れ、ほかの lint の警告 | `react-hooks/exhaustive-deps` をエラーにし、lint を `--max-warnings 0` で実行する(`package.json` の `lint`) | `npm run lint` | エラー |
+| オブジェクトの型を `type` で書くこと(`src/`。生成物と `INTERFACE_ALLOWED` を除く) | `@typescript-eslint/consistent-type-definitions`(`eslint.config.js`) | `npm run lint` | エラー |
 | 上のルールが緩められていないこと | `__tests__/lint/architecture-test.js` | `npm run test:architecture` | エラー |
 | 配列や索引のアクセスでの `undefined`、`switch` の抜け、返し忘れ、`override` の付け忘れ | `tsconfig.json`(`strict`、`noUncheckedIndexedAccess`、`noFallthroughCasesInSwitch`、`noImplicitReturns`、`noImplicitOverride`) | `npx tsc --noEmit` | エラー |
 | 書式 | Prettier | `npm run format:check` | エラー |
@@ -80,6 +81,8 @@ paths:
   - `CROSS_IMPORT_LAYERS`: `@x` を置ける層。
   - `EXTERNAL_IO_PACKAGES`: 保存や通信のライブラリ。
   - `WRITE_ACCESS`: 書き込みできる型(画面は command 経由でしか書き込まない)。
+  - `INTERFACE_ALLOWED`(`eslint.config.js`): `interface` を使ってよいファイルと理由。足す手順は README の「interface を使いたいとき」。
+- 実装は `.impl` のファイル名で見分ける(一覧は持たない)。実装を組み立てにつないで `.impl` を付け忘れると、`npm run test:architecture` の「組み立てが…すべて実装(.impl)のファイルから」が失敗する。
 - `import()` と `require` の指定は、文字列で直接書く(変数にすると依存を検査できないので、エラーになる)。
 - 規則を変えるときは、`architecture.md` の「依存のルール」、ルール、テストを一緒に直し、PR で人が確かめる。Claude Code が編集できないようにはしていない。
 
@@ -93,7 +96,7 @@ lint で確かめられるのは次の範囲まで。残りはレビューで確
 | 開放閉鎖(O) | なし | 実装の追加が、使う側の変更なしでできるか |
 | リスコフの置換(L) | なし(型の不一致は `tsc` が検出) | 実装や偽物が、型の約束(例外、冪等性)を守るか |
 | インターフェース分離(I) | 画面側が書き込みできる型を使わないこと | 公開 API が、使う側に不要なものを持たないか |
-| 依存性逆転(D) | 依存の向き、model が外部ライブラリと実行環境に依存しないこと | 実装(`createFetchHttpClient`、`createSqlitePokeBallRepository` など)を、組み立ての外で作っていないか |
+| 依存性逆転(D) | 依存の向き、model が外部ライブラリと実行環境に依存しないこと、実装(`.impl`)を組み立ての外で import しないこと | 実装のファイルに `.impl` を付け忘れていないか |
 
 以降は、作業の途中と終わりに、当てはまる兆候がないかを確かめて戻す。
 
@@ -106,7 +109,7 @@ lint で確かめられるのは次の範囲まで。残りはレビューで確
 | 公開 API(`index.ts`)のない slice や segment を作った(`npm run test:architecture` が失敗する) | `index.ts` を置き、外から使うものだけを export する |
 | ルール、許可の一覧、`eslint.config.js` を緩めて通した | 緩めた変更を戻して、コードの依存を直す |
 | `npm run test:architecture` が失敗した | テストを消さず、ルールを元に戻す |
-| 保存や通信の実装(`createFetchHttpClient`、`createSqlitePokeBallRepository`、`kvUserIdStore` など)を、画面や query で直接使った(lint では止まらない) | 組み立て(`src/_app/di/`)で作り、受け口から渡す。テストで偽物に差し替えられなくなるため |
+| 実装のファイルに `.impl` を付けずに置いた(組み立てにつながない間は lint では止まらない) | 契約と対の名前に `.impl` を付け、`index.ts` から外し、組み立て(`src/_app/di/`)で作って受け口から渡す |
 | 業務ルールや書き込みの手順を、画面や mutation に書いた(lint では止まらない) | ルールは entities の `model/`、手順は features の `model/`(command)に移す |
 | 同じデータの正が2か所以上になった。例: TanStack Query と Zustand や `useState`、ルートの引数に渡した実体とキャッシュ、端末の保存とメモリ(lint では止まらない) | 持ち主を1つに決め、ほかは参照(ID、`queryOptions`)に置き換える |
 | `useEffect` などで、状態を別の場所へコピーして同期している(lint では止まらない) | 同期の処理を消し、持ち主から直接読む |

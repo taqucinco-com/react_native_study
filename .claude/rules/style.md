@@ -20,8 +20,8 @@ paths:
 ## 全般
 
 - TypeScript の `strict` を前提にする。`any` と型アサーション(`as`)で型エラーを黙らせない。
-- オブジェクトの型は `type` で書き、`interface` は使わない。型を広げるときは交差型(`A & { … }`)にする。生成した型(`generated/`)は対象外。
-- 契約(外部とのやり取りの型)と実装は、ファイルを分ける。実装のファイルは、契約と対の名前に `.impl` を付ける(`uuidGenerator.ts` と `uuidGenerator.impl.ts`)。プラットフォーム別の実装は `.impl` の後ろに付ける(`batteryReader.impl.web.ts`)。
+- オブジェクトの型は `type` で書き、`interface` は使わない。型を広げるときは交差型(`A & { … }`)にする。生成した型(`generated/`)は対象外。lint で強制する。例外が必要なときは README の「interface を使いたいとき」。
+- 契約(外部とのやり取りの型)と実装は、ファイルを分ける。実装のファイルは、契約と対の名前に `.impl` を付ける(`uuidGenerator.ts` と `uuidGenerator.impl.ts`)。プラットフォーム別の実装は `.impl` の後ろに付ける(`batteryReader.impl.web.ts`)。実装は `index.ts` から export せず、組み立て(`src/_app/di/container.ts`)だけが直接 import する(lint で強制する)。
 - コメントと UI の文言は日本語。コメントには「なぜそうするか」を書き、コードを読めば分かることは書かない。
 - import の並びは「外部パッケージ」「`@/` のパス(パス順)」「相対パス」の3グループに分け、間を空行で区切る。層をまたぐ import は `@/` を使う。`src/` の外は `@/assets/`、`@/modules/` の別名を使い、`../../../modules/...` のような相対パスにしない。別名を足すときは、`tsconfig.json` の `paths`、`package.json` の `jest.moduleNameMapper`、`.storybook/main.ts` の alias、`eslint-rules/architecture.js` の `resolveLocal` をそろえる。
 - ファクトリー関数は `createXxx`、command は `createXxxCommand` と `type Xxx`(操作をまとめた型は `type XxxCommand`)。ファイル名は `<名前>Command.ts`、外部とやり取りする実装は技術名を前に付ける(`createSqlitePokeBallRepository`、`kvUserIdStore`)。

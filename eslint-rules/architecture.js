@@ -45,6 +45,15 @@ const API_SEGMENT_LAYERS = ['entities']
 /** 純粋に保つ command のファイル(`<名前>Command.ts`)。features の model と _app に置く */
 const COMMAND_FILE = /Command\.tsx?$/
 
+/**
+ * 実装のファイル(契約と対の名前に .impl を付ける。例: uuidGenerator.ts と uuidGenerator.impl.ts)。
+ * プラットフォーム別は .impl の後ろに付ける(batteryReader.impl.web.ts)。
+ */
+const IMPL_FILE = /\.impl(\.(ios|android|web))?$/
+
+/** 実装(.impl)を import してよい場所。組み立てだけが実装を作り、受け口から渡す */
+const COMPOSITION = 'src/_app/di/'
+
 /** 外部とのやり取りに使うライブラリ。shared(外界との境界)と slice の api segment(と下の例外)だけが使う */
 const EXTERNAL_IO_PACKAGES = ['expo-sqlite', 'expo-crypto', 'zod']
 
@@ -187,6 +196,10 @@ module.exports = {
       writeAccess:
         '{{from}} は書き込みできる型を使えません。features の command を通してください: {{name}}',
       except: '{{from}} は {{specifier}} を使えません。',
+      implementation:
+        '実装(.impl)は組み立て(src/_app/di)だけが import できます。契約の型を使い、実装は受け口から受け取ってください: {{specifier}}',
+      implementationInternal:
+        '.impl は、同じ slice(shared は segment)のほかの .impl からだけ使えます。index.ts から再公開せず、組み立てが直接 import します: {{specifier}}',
       dynamic: '依存を検査できないので、import と require の指定は文字列で直接書いてください。',
     },
   },
@@ -278,6 +291,15 @@ module.exports = {
 
       const to = describe(local)
       if (!to) return report('layer', { to: local })
+
+      // 実装(.impl)は公開 API に出さず、組み立てだけが直接 import する(画面やフックで作ると、
+      // テストで偽物に差し替えられない)
+      if (IMPL_FILE.test(moduleOf(local))) {
+        if (file.startsWith(COMPOSITION)) return
+        const sameUnit = from.unit !== undefined && from.unit === to.unit
+        if (!sameUnit) return report('implementation')
+        if (!IMPL_FILE.test(moduleOf(file))) return report('implementationInternal')
+      }
 
       // src の外の層
       if (from.layer === 'widgets') {

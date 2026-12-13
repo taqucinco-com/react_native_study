@@ -90,5 +90,5 @@ Docs: https://docs.expo.dev/eas/index.md
 - 依存の向きは `_app → app(pages)→ features → entities → shared`。同じ層のほかの slice は import せず、slice の外からは公開 API(`index.ts`)だけを使う。違反は ESLint(`eslint-rules/architecture.js`)が検出する。ルールを緩めて通さない。
 - 外部(API、SQLite)が正のデータは TanStack Query、アプリ自身が持ち主の状態は Zustand。同じデータを両方に持たせない。
 - 状態を変える操作は `src/features/<slice>/model/` の command(`<名前>Command.ts`)を mutation から呼ぶ。features は `api/` を持たない。読み取り(query)は entities の `api/` の `queryOptions` を `useQuery` で読む。
-- 保存や通信の実装は、entities では slice の `api/`、shared では segment の直下に置き、組み立て(`src/_app/di/`)で作って受け口から渡す。`infrastructure/` は前のアーキテクチャの用語なので作らない。
+- 保存や通信の実装は、契約と対の名前に `.impl` を付けたファイル(`uuidGenerator.impl.ts` など)に置き、組み立て(`src/_app/di/`)だけが直接 import して受け口から渡す。置き場所は、entities では slice の `api/`、shared では segment の直下。`infrastructure/` は前のアーキテクチャの用語なので作らない。
 - `src/app/` には画面と `_layout.tsx` だけを置く。`_` 付きや `(group)` のフォルダでも、ルートとして登録される。

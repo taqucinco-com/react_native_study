@@ -49,7 +49,7 @@ src/配下のコードはFSDに従うこと。ただしテストコードは場�
 
 order.ts
 ```ts
-export interface Order {
+export type Order = {
   id: string;
   userId: string; // User 型ではなく ID を参照する
 }
@@ -71,7 +71,7 @@ entities/order/model/order.ts
 ```ts
 import type { UserId } from '@/entities/user/@x/order';
 
-export interface Order {
+export type Order = {
   id: string;
   userId: UserId;
 }
@@ -256,9 +256,9 @@ entities/
   - Container 全体を返すフック(`useContainer()` の類)は作らない。取り出せる範囲を1つの依存に限る。
   - これは Service Locator に近い形だと理解したうえで、範囲を狭く保つために採用している。
 - 依存を足す手順:
-  1. 実装を置く。entities は slice の `api/` に、shared は segment の直下に置き、`index.ts` から export する。
+  1. 契約(型)と実装を、対の名前のファイルに分けて置く(`xxx.ts` と `xxx.impl.ts`)。entities は slice の `api/` に、shared は segment の直下に置く。契約は `index.ts` から export し、実装は export しない。
   2. 受け口を置き(entities は `api/`、features は `model/`)、slice の `index.ts` から export する。
-  3. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。
+  3. `src/_app/di/` の `types.ts`、`container.ts`、`DependenciesProvider.tsx` に足す。`container.ts` は実装を `.impl` のファイルから直接 import する(例: `@/shared/uuid/uuidGenerator.impl`)。
   4. 結合テストの偽の Container(`__tests__/integration/support/renderApp.tsx`)にも足す。
 
 ## CQRSと単一方向データフロー
@@ -343,6 +343,7 @@ FSD の層には入れず、置き場所と使える範囲を決めている。
 - **model の純粋さ**: entities の `model/` と command(`<名前>Command.ts`。features の `model/` と `_app` に置く)は、外部ライブラリを使えない(entities の `model/` の zod は例外。「Domainの定義」)。features の `model/` のほかのファイル(mutation、受け口)は、React と TanStack Query を使える。`fetch`、`Date`、`Math.random`、`console` などの実行環境への依存も使えない。
 - **実装のライブラリ**: `expo-sqlite`、`expo-crypto`、`zod` は、shared と entities の `api/` だけで使える。例外は zod で、entities の `model/` でも使える。
   - 通信(`fetch` など)は、`model/` 以外ならどこでも使える(「model の純粋さ」)。ただし、外部とのやり取りは entities の `api/` か shared の実装に閉じ込め、画面から直接呼ばない。
+- **実装(`.impl`)**: 実装は、契約と対の名前に `.impl` を付けたファイルに置き(`uuidGenerator.ts` と `uuidGenerator.impl.ts`)、組み立て(`src/_app/di/`)だけが直接 import する。`index.ts`(公開 API)からは出さない。同じ slice(shared は segment)の中で `.impl` を使えるのは、ほかの `.impl` だけ。画面やフックで実装を作ると、DI を素通りしてテストで偽物に差し替えられないため。
 - **書き込み**: `PokeBallRepository` などの書き込みできる型は、features(command)と `_app` だけが使える。画面は書き込みを command 経由でしか行わない(CQRS)。
 - **置き場所**: 層、slice、segment に当てはまらない場所(`src/utils/` など)には、ファイルを置かない。
 - **対象**: `src/`、`modules/`、`widgets/`、`stories/`、`.storybook/`。テスト(`__tests__/`)は対象外で、slice の内部を直接 import してよい(「対象」の節)。

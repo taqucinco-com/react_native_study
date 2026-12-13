@@ -122,6 +122,16 @@ const REJECTED = [
   // command は、_app に置いても純粋に保つ
   ['src/_app/screen-widget/probeCommand.ts', 'export const now = () => Date.now()'],
   ['src/_app/screen-widget/probeCommand.ts', load('@tanstack/react-query')],
+  // 実装(.impl)は組み立て(src/_app/di)だけが import する
+  ['src/app/probe.tsx', load('@/shared/uuid/uuidGenerator.impl')],
+  ['src/_app/RootLayout.tsx', load('@/shared/device/batteryReader.impl')],
+  ['src/features/pokeball/model/probe.ts', load('@/shared/local-storage/database.impl')],
+  ['src/shared/ui/probe.ts', load('@/shared/api/httpClient.impl')],
+  ['stories/settings/stories.tsx', load('@/shared/device/batteryReader.impl')],
+  // 同じ slice の中でも、.impl を使えるのはほかの .impl だけ(公開 API や契約から出さない)
+  ['src/entities/pokemon/api/probe.ts', load('./pokemonRepository.impl')],
+  ['src/shared/uuid/index.ts', "export { expoUuidGenerator } from './uuidGenerator.impl'"],
+  ['src/shared/uuid/uuidGenerator.ts', load('./uuidGenerator.impl')],
   // features は動詞の層なので api segment を持たない(backend とのやり取りは entities の api)
   ['src/features/pokeball/api/probe.ts', 'export const value = 1'],
   ['src/app/probe.tsx', load('@/features/pokeball/api/pokeBallMutations')],
@@ -212,6 +222,12 @@ const REJECTED = [
 
 /** 型の情報を使う検査と、警告で済ませない検査。指定したルールで止まることを確かめる */
 const REJECTED_BY_RULE = [
+  // オブジェクトの型は type で書く(例外は eslint.config.js の INTERFACE_ALLOWED)
+  [
+    'src/shared/ui/probe.ts',
+    'export interface Probe {\n  value: string\n}',
+    '@typescript-eslint/consistent-type-definitions',
+  ],
   [
     'src/shared/ui/probe.ts',
     'export const f = (p: () => Promise<void>) => {\n  p()\n}',
@@ -295,6 +311,13 @@ const ACCEPTED = [
   ['src/shared/ui/probe.ts', load('zod')],
   ['src/entities/pokemon/api/probe.ts', load('@tanstack/react-query')],
   ['src/_app/probe.tsx', load('expo-splash-screen')],
+  // 実装(.impl)は、組み立てが公開 API を通さず直接 import する
+  ['src/_app/di/probe.ts', load('@/shared/uuid/uuidGenerator.impl')],
+  ['src/_app/di/probe.ts', load('@/entities/pokeball/api/pokeBallRepository.impl')],
+  ['src/_app/di/probe.ts', load('@/shared/device/batteryReader.impl')],
+  // .impl どうしと、.impl から契約への import
+  ['src/shared/local-storage/probe.impl.ts', load('./database.impl')],
+  ['src/shared/uuid/uuidGenerator.impl.ts', load('./uuidGenerator')],
   // ウィジェットの表示は、アプリ全体の仕組み(_app)からも更新できる
   ['src/_app/screen-widget/probe.ts', load('../../../widgets/MyWidget')],
   ['src/_app/screen-widget/probe.ts', load('expo')],
@@ -366,6 +389,31 @@ describe('アーキテクチャのガードレール', () => {
       assert.deepEqual(await violations(filePath, code), [])
     })
   }
+
+  it('生成物(generated/)では interface を使ってよい', async () => {
+    const [result] = await eslint.lintText('export interface Probe {\n  value: string\n}\n', {
+      filePath: 'src/shared/api/generated/probe.ts',
+    })
+    const matched = result.messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/consistent-type-definitions',
+    )
+    assert.deepEqual(matched, [])
+  })
+
+  it('組み立てが entities と shared から値として import するものは、すべて実装(.impl)のファイルから', () => {
+    const container = fs.readFileSync(
+      path.join(__dirname, '../../src/_app/di/container.ts'),
+      'utf8',
+    )
+    const notImpl = []
+    for (const [, typeOnly, names, specifier] of container.matchAll(
+      /^import\s+(type\s+)?\{([^}]*)\}\s+from\s+'(@\/(?:shared|entities)\/[^']+)'/gm,
+    )) {
+      const values = names.split(',').filter((n) => n.trim() && !n.trim().startsWith('type '))
+      if (!typeOnly && values.length > 0 && !/\.impl$/.test(specifier)) notImpl.push(specifier)
+    }
+    assert.deepEqual(notImpl, [])
+  })
 
   it('すべての slice と shared の segment に公開 API(index.ts)がある', () => {
     assert.deepEqual(missingIndexes(), [])

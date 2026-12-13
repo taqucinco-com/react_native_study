@@ -20,6 +20,15 @@ const PURE = [
   `src/_app/**/*Command.{ts,tsx}`,
 ]
 
+/**
+ * interface を使ってよいファイル。オブジェクトの型は type で書く(style.md)が、ライブラリの型を
+ * 宣言の結合で拡張するときなど、interface が必要な場合だけここに足し、理由をコメントで書く。
+ * src/ では eslint-disable のコメントが効かないので、例外はこの一覧で管理する(README の「TIPS」)
+ */
+const INTERFACE_ALLOWED = [
+  // 例: 'src/shared/lib/someLibrary.d.ts', // ○○の型を宣言の結合で拡張するため
+]
+
 /** 指定したフォルダで、グローバル経由の依存を禁止する */
 const restrictGlobals = (files, names, message) => ({
   files,
@@ -69,6 +78,12 @@ module.exports = defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/ban-ts-comment': 'error',
     },
+  },
+  // オブジェクトの型は type で書く。生成物(openapi-typescript の出力)は手で直さないので外す
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [`src/**/generated/**/*.${SOURCE}`, ...INTERFACE_ALLOWED],
+    rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'type'] },
   },
 
   // ここから下はアーキテクチャ(FSD)のガードレール。__tests__/lint/ が効いていることを確かめる
